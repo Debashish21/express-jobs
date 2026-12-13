@@ -1,0 +1,36 @@
+const inrCompactFormatter = new Intl.NumberFormat("en-IN", {
+  maximumFractionDigits: 1,
+});
+
+export function formatLpaRange(minLpa: number, maxLpa: number): string {
+  if (minLpa === maxLpa) {
+    return `₹${inrCompactFormatter.format(minLpa)} LPA`;
+  }
+  return `₹${inrCompactFormatter.format(minLpa)}–${inrCompactFormatter.format(maxLpa)} LPA`;
+}
+
+export function formatPostedAgo(daysAgo: number): string {
+  if (daysAgo <= 0) return "Today";
+  if (daysAgo === 1) return "1d ago";
+  if (daysAgo < 7) return `${daysAgo}d ago`;
+  const weeks = Math.floor(daysAgo / 7);
+  if (weeks === 1) return "1w ago";
+  return `${weeks}w ago`;
+}
+
+export function formatExperienceRange(minYears: number, maxYears: number): string {
+  if (minYears === 0 && maxYears <= 1) return "0–1 yr (Fresher)";
+  if (minYears === 0) return `0–${maxYears} yrs`;
+  return `${minYears}–${maxYears} yrs`;
+}
+
+export function formatPageCount(pages: number): string {
+  if (pages < 0.6) return "< 1 page";
+  if (pages === 1) return "~1 page";
+  return `~${pages} pages`;
+}
+
+/** "1 role", "3 roles". Pass `many` for irregular plurals. */
+export function plural(count: number, one: string, many = `${one}s`): string {
+  return `${count} ${count === 1 ? one : many}`;
+}
