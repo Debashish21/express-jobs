@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Next.js build output
+.next/
+out/
+next-env.d.ts
+
+# TypeScript
+*.tsbuildinfo
+
+# Environment files
+.env
+.env*.local
+
+# Logs and coverage
+npm-debug.log*
+coverage/
+
+# OS and editor files
+.DS_Store
+.vscode/
+.idea/
+
+# Local tooling (Claude Code launch config, internal design notes)
+.claude/
+docs/AUDIT.md
+
+# Deploys
+.vercel
