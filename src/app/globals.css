@@ -1,0 +1,912 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-figtree), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-text: var(--accent-text);
+  --color-marker: var(--marker);
+  --color-marker-ink: var(--marker-ink);
+  --color-band: var(--band);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --text-hero: clamp(2.25rem, 1.35rem + 3.6vw, 4rem);
+  --text-swap: clamp(1.7rem, 1.1rem + 2.5vw, 3rem);
+  --text-h2: clamp(1.5rem, 1.2rem + 1.1vw, 2.125rem);
+  /* Home sections below the fold: one step under the sentence builder, so the page keeps its voice. */
+  --text-section: clamp(2rem, 1.35rem + 2.6vw, 3.25rem);
+
+  /* Swatches stay constant so each theme option previews itself. */
+  --swatch-blue: oklch(0.56 0.2 258);
+  --swatch-green: oklch(0.6 0.14 155);
+
+  --success: oklch(0.47 0.12 152);
+  --success-soft: oklch(0.95 0.035 152);
+  --warning: oklch(0.52 0.13 65);
+  --warning-soft: oklch(0.955 0.04 80);
+  --danger: oklch(0.51 0.18 25);
+  --danger-soft: oklch(0.955 0.025 25);
+}
+
+/* Both themes share one lightness curve, so components never branch on theme. */
+:root,
+[data-theme="blue"] {
+  --sky-0: oklch(0.15 0.045 262);
+  --sky-1: oklch(0.24 0.1 262);
+  --sky-2: oklch(0.4 0.18 262);
+  --sky-3: oklch(0.55 0.22 260);
+  --sky-4: oklch(0.72 0.14 252);
+  --sky-5: oklch(0.92 0.04 245);
+  --sky-tint: oklch(0.85 0.08 245);
+
+  --bg: oklch(0.985 0.003 250);
+  --surface: oklch(1 0 0);
+  --surface-subtle: oklch(0.962 0.006 250);
+  --band: oklch(0.19 0.02 262);
+
+  --ink: oklch(0.2 0.02 260);
+  --muted: oklch(0.43 0.02 258);
+  --faint: oklch(0.56 0.015 255);
+  --line: oklch(0.9 0.008 250);
+
+  --accent: oklch(0.52 0.2 259);
+  --accent-hover: oklch(0.46 0.19 260);
+  --accent-soft: oklch(0.955 0.025 252);
+  --accent-ink: oklch(0.99 0.003 255);
+  --accent-text: oklch(0.48 0.19 259);
+
+  --marker: oklch(0.88 0.085 232);
+  --marker-ink: oklch(0.22 0.06 262);
+
+  --shadow-card: 0 1px 2px oklch(0.2 0.03 260 / 0.05), 0 4px 16px -8px oklch(0.2 0.04 260 / 0.08);
+  --shadow-float: 0 1px 2px oklch(0.2 0.05 260 / 0.08), 0 12px 32px -8px oklch(0.25 0.1 260 / 0.25);
+  --shadow-popover: 0 2px 6px -1px oklch(0.2 0.03 260 / 0.08), 0 16px 32px -8px oklch(0.2 0.04 260 / 0.16);
+}
+
+[data-theme="green"] {
+  --sky-0: oklch(0.15 0.03 165);
+  --sky-1: oklch(0.24 0.06 163);
+  --sky-2: oklch(0.38 0.1 160);
+  --sky-3: oklch(0.53 0.13 157);
+  --sky-4: oklch(0.74 0.11 152);
+  --sky-5: oklch(0.93 0.035 145);
+  --sky-tint: oklch(0.87 0.08 150);
+
+  --bg: oklch(0.984 0.005 110);
+  --surface: oklch(1 0 0);
+  --surface-subtle: oklch(0.962 0.008 130);
+  --band: oklch(0.2 0.02 162);
+
+  --ink: oklch(0.2 0.018 160);
+  --muted: oklch(0.43 0.018 158);
+  --faint: oklch(0.56 0.014 155);
+  --line: oklch(0.9 0.01 140);
+
+  --accent: oklch(0.5 0.125 156);
+  --accent-hover: oklch(0.44 0.115 157);
+  --accent-soft: oklch(0.955 0.03 155);
+  --accent-ink: oklch(0.99 0.003 155);
+  --accent-text: oklch(0.45 0.115 157);
+
+  --marker: oklch(0.9 0.1 145);
+  --marker-ink: oklch(0.23 0.05 160);
+
+  --shadow-card: 0 1px 2px oklch(0.2 0.03 160 / 0.05), 0 4px 16px -8px oklch(0.2 0.04 160 / 0.08);
+  --shadow-float: 0 1px 2px oklch(0.2 0.04 160 / 0.08), 0 12px 32px -8px oklch(0.25 0.07 160 / 0.25);
+  --shadow-popover: 0 2px 6px -1px oklch(0.2 0.03 160 / 0.08), 0 16px 32px -8px oklch(0.2 0.04 160 / 0.16);
+}
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--ink);
+    /* No global grayscale smoothing: on light grounds it thins body text on macOS.
+       Dark bands opt back in below, where subpixel rendering looks heavy instead. */
+    text-rendering: optimizeLegibility;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--bg);
+    color: var(--ink);
+    /* Inter, with its optical sizes doing the work at small sizes. cv11 is the single-storey a,
+       which reads friendlier next to Figtree's headlines; ss03 rounds the quotes. */
+    font-feature-settings: "cv11", "ss03";
+    font-optical-sizing: auto;
+    font-weight: 400;
+  }
+
+  .on-dark,
+  .sky-hero,
+  .sky-masthead,
+  .bg-ink {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--marker);
+    color: var(--marker-ink);
+  }
+
+  button,
+  [role="button"],
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.on-dark :focus-visible {
+  outline-color: oklch(1 0 0 / 0.9);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.surface-card {
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow-card);
+}
+
+/* Sky surfaces: the video 1 horizon, re-tinted per theme. */
+.sky-hero {
+  position: relative;
+  isolation: isolate;
+  background-image: linear-gradient(
+    180deg,
+    var(--sky-0) 0%,
+    var(--sky-1) 18%,
+    var(--sky-2) 36%,
+    var(--sky-3) 54%,
+    var(--sky-4) 68%,
+    var(--sky-5) 82%,
+    var(--bg) 94%
+  );
+}
+
+.sky-masthead {
+  position: relative;
+  background-image: linear-gradient(180deg, var(--sky-0) 0%, var(--sky-1) 52%, var(--sky-2) 100%);
+}
+
+/* Faint vertical guides at the content edges, as in video 1. */
+.guide-lines {
+  position: relative;
+}
+
+.guide-lines::before,
+.guide-lines::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  pointer-events: none;
+  background-image: linear-gradient(to bottom, oklch(1 0 0 / 0.1) 50%, transparent 50%);
+  background-size: 1px 6px;
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, black 70%, transparent 100%);
+  mask-image: linear-gradient(to bottom, black 0%, black 70%, transparent 100%);
+}
+
+.guide-lines::before {
+  left: 0;
+}
+
+.guide-lines::after {
+  right: 0;
+}
+
+/* Press feedback. Interruptible transition, never disabled. */
+.press {
+  transition-property: transform, background-color, color, border-color, box-shadow, opacity;
+  transition-duration: 160ms;
+  transition-timing-function: var(--ease-out);
+}
+
+.press:not(:disabled):not([aria-disabled="true"]):active {
+  transform: scale(0.97);
+}
+
+.press-soft {
+  transition-property: transform, background-color, border-color, box-shadow;
+  transition-duration: 200ms;
+  transition-timing-function: var(--ease-out);
+}
+
+.press-soft:active {
+  transform: scale(0.985);
+}
+
+/* Extends small controls to a 44px hit area without changing their size. */
+.hit-area {
+  position: relative;
+}
+
+.hit-area::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+
+/* Hero load-in (video 1): blur resolves, staggered by --delay. Runs once. */
+@keyframes reveal {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+
+.reveal {
+  animation: reveal 640ms var(--ease-out) var(--delay, 0ms) both;
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+
+.card-in {
+  animation: card-in 520ms var(--ease-out) var(--delay, 0ms) both;
+}
+
+/* Logo strip. Constant motion is linear. */
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee-mask {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+  mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 48s linear infinite;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .marquee-mask:hover .marquee-track {
+    animation-play-state: paused;
+  }
+}
+
+/* Marker chip (video 2): hand-drawn highlighter shape, width animates to its word. */
+/* Toasts rise above an open sheet's footer (set by Sheet) */
+.toast-viewport {
+  transform: translateY(calc(var(--toast-lift, 0px) * -1));
+  transition: transform 300ms var(--ease-out);
+}
+
+.marker-chip {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: baseline;
+  padding: 0 0.22em 0.04em;
+  margin-inline: 0.02em;
+  color: var(--marker-ink);
+  cursor: pointer;
+  border-radius: 0.3em;
+  transition: width 260ms var(--ease-out);
+}
+
+.marker-chip::before {
+  content: "";
+  position: absolute;
+  inset: 0.08em -0.04em 0.02em;
+  z-index: -1;
+  background-color: var(--marker);
+  border-radius: 0.42em 0.55em 0.48em 0.36em / 0.6em 0.5em 0.62em 0.52em;
+  transform: rotate(-0.8deg);
+  transition: transform 200ms var(--ease-out), background-color 200ms ease;
+}
+
+.marker-chip:nth-of-type(2n)::before {
+  transform: rotate(0.7deg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .marker-chip:hover::before {
+    transform: rotate(-0.8deg) scale(1.04, 1.08);
+  }
+}
+
+.marker-chip:active::before {
+  transform: rotate(-0.8deg) scale(0.97);
+  transition-duration: 100ms;
+}
+
+.marker-chip:focus-visible {
+  outline-offset: 4px;
+  border-radius: 0.4em;
+}
+
+/* Blur-bridge crossfade: outgoing and incoming words share one grid cell. */
+.swap-stack {
+  display: inline-grid;
+  justify-items: start;
+  white-space: nowrap;
+}
+
+.swap-stack > * {
+  grid-area: 1 / 1;
+  width: max-content;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+}
+
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(0.1em);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+
+@keyframes swap-out {
+  from {
+    opacity: 1;
+    filter: blur(0);
+  }
+  to {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(-0.12em);
+  }
+}
+
+.swap-in {
+  animation: swap-in 170ms var(--ease-out) both;
+}
+
+.swap-out {
+  animation: swap-out 110ms var(--ease-out) both;
+  pointer-events: none;
+}
+
+/* Stroke-draw (video 2 "yours" tile). pathLength="1" on the SVG path. */
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw var(--duration, 700ms) var(--ease-in-out) var(--delay, 0ms) forwards;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.fade-in {
+  animation: fade-in 300ms ease var(--delay, 0ms) both;
+}
+
+@keyframes tile-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.92) rotate(var(--tilt, 0deg));
+  }
+  to {
+    opacity: 1;
+    transform: rotate(var(--tilt, 0deg));
+  }
+}
+
+.tile {
+  transform: rotate(var(--tilt, 0deg));
+  animation: tile-in 420ms var(--ease-out) var(--delay, 0ms) both;
+  transition: transform 240ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tile:hover {
+    transform: translateY(-3px) rotate(calc(var(--tilt, 0deg) * -0.5));
+  }
+}
+
+/* Shortlist grid: applicants arrive one after another, in reading order. */
+.dot-in {
+  animation: dot-in 360ms var(--ease-out) var(--delay, 0ms) both;
+}
+@keyframes dot-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+/* Track tiles read as keycaps: a lip along the bottom edge, pressed in when chosen. */
+.track-tile {
+  --glyph-fill: color-mix(in oklch, var(--accent), transparent 68%);
+  box-shadow:
+    inset 0 -2.5px 0 color-mix(in oklch, var(--line), var(--ink) 6%),
+    var(--shadow-card);
+}
+
+.track-tile[data-on] {
+  --glyph-fill: color-mix(in oklch, var(--marker-ink), transparent 62%);
+  box-shadow:
+    inset 0 -2.5px 0 color-mix(in oklch, var(--marker-ink), transparent 78%),
+    0 6px 18px -8px color-mix(in oklch, var(--marker-ink), transparent 55%);
+}
+
+.track-glyph .g-fill {
+  fill: var(--glyph-fill, color-mix(in oklab, currentColor 20%, transparent));
+}
+
+.track-tile[data-on] .g-act {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: glyph-act 520ms var(--ease-out) 80ms both;
+}
+
+@keyframes glyph-act {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+/* Posting chart: one dot per role. Dots rise column by column once the chart is on screen. */
+.post-dot {
+  opacity: 0;
+  transform: translateY(6px) scale(0.6);
+  transition:
+    opacity 320ms ease var(--delay, 0ms),
+    transform 480ms var(--ease-out) var(--delay, 0ms);
+}
+
+[data-in-view="true"] .post-dot {
+  opacity: 1;
+  transform: none;
+}
+
+/* Popover: origin sits at the trigger. Transition-based so it can be interrupted. */
+.popover {
+  transform-origin: var(--origin, top left);
+  transition:
+    opacity 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+
+.popover[data-state="closed"] {
+  opacity: 0;
+  transform: scale(0.96) translateY(-4px);
+  pointer-events: none;
+}
+
+.popover[data-state="open"] {
+  opacity: 1;
+  transform: none;
+}
+
+/* Sheet: right panel from sm up, bottom sheet on phones. Exit is faster than enter. */
+.sheet-backdrop {
+  transition: opacity 400ms var(--ease-drawer);
+}
+
+.sheet-backdrop[data-state="closed"] {
+  opacity: 0;
+  transition-duration: 240ms;
+}
+
+.sheet-panel {
+  transition: transform 420ms var(--ease-drawer);
+  will-change: transform;
+}
+
+.sheet-panel[data-state="closed"] {
+  transform: translateY(100%);
+  transition-duration: 260ms;
+}
+
+@media (min-width: 640px) {
+  .sheet-panel[data-state="closed"] {
+    transform: translateX(100%);
+  }
+}
+
+/* Toast (Sonner-style): transform transition, same direction in and out. */
+.toast {
+  transition:
+    transform 400ms ease,
+    opacity 400ms ease;
+}
+
+.toast[data-state="entering"],
+.toast[data-state="exiting"] {
+  opacity: 0;
+  transform: translateY(100%);
+}
+
+/* Score bars grow with transform, never width. */
+.bar-fill {
+  transform-origin: left center;
+  transition: transform 700ms var(--ease-out);
+}
+
+/* Theme switch crossfade where View Transitions are supported. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 260ms;
+  animation-timing-function: ease;
+}
+
+/* Reduced motion keeps opacity and colour, drops movement and blur. */
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .card-in,
+  .swap-in,
+  .tile {
+    animation: fade-in 200ms ease both;
+  }
+
+  .track-tile[data-on] .g-act {
+    animation: none;
+  }
+
+  .dot-in {
+    animation: none;
+  }
+
+  .swap-out {
+    animation: none;
+    opacity: 0;
+  }
+
+  .post-dot {
+    transform: none;
+    transition: opacity 200ms ease;
+  }
+
+  .tile:hover,
+  .press:active,
+  .press-soft:active {
+    transform: none !important;
+  }
+
+  .marquee-track {
+    animation: none;
+    flex-wrap: wrap;
+    width: 100%;
+    justify-content: center;
+    row-gap: 0.75rem;
+  }
+
+  .marquee-track > [aria-hidden="true"] {
+    display: none;
+  }
+
+  .draw {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .popover,
+  .sheet-panel,
+  .toast {
+    transition-property: opacity;
+  }
+
+  .popover[data-state="closed"],
+  .sheet-panel[data-state="closed"],
+  .toast[data-state="entering"],
+  .toast[data-state="exiting"] {
+    transform: none;
+  }
+
+  .sheet-panel[data-state="closed"] {
+    opacity: 0;
+  }
+
+  .marker-chip,
+  .bar-fill {
+    transition: none;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .surface-card {
+    border-color: var(--ink);
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: white !important;
+  }
+}
+
+/* Range bars on the home page grow from their start once the section is in view. */
+.grow-x {
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 700ms var(--ease-out) var(--delay, 0ms);
+}
+[data-in-view="true"] .grow-x {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .grow-x {
+    transform: none;
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+  [data-in-view="true"] .grow-x {
+    opacity: 1;
+  }
+}
+
+/* City panel: a short settle when the city changes, so the swap reads as one panel updating. */
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.panel-in {
+  animation: panel-in 220ms var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-in {
+    animation: fade-in 160ms ease;
+  }
+}
+
+/* Sentence builder countdown: the ring fills over one beat, and its animationend drives the next swap,
+   so pausing the animation pauses the shuffle with no timer drift. */
+@keyframes tick-ring {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.tick-ring {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: tick-ring var(--beat, 3200ms) linear forwards;
+}
+.is-paused .tick-ring {
+  animation-play-state: paused;
+}
+
+/* Matching-role rows settle in one after another when the sentence changes. */
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.row-in {
+  animation: row-in 320ms var(--ease-out) var(--delay, 0ms) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .row-in {
+    animation: fade-in 180ms ease both;
+  }
+}
+
+/* Vertical bars (hiring patterns) rise from the baseline once in view. */
+.grow-y {
+  transform: scaleY(0);
+  transform-origin: bottom center;
+  transition: transform 700ms var(--ease-out) var(--delay, 0ms);
+}
+[data-in-view="true"] .grow-y {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .grow-y {
+    transform: none;
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+  [data-in-view="true"] .grow-y {
+    opacity: 1;
+  }
+}
+
+/* Glass panels on the sky bands. */
+.glass-card {
+  border: 1px solid oklch(1 0 0 / 0.12);
+  background: oklch(1 0 0 / 0.05);
+  border-radius: 28px;
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.08);
+  backdrop-filter: blur(8px);
+}
+
+/* Stage beats (features demos): a short rise for things arriving in the scene, a settle for the payoff. */
+@keyframes stage-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes stage-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+}
+.stage-in {
+  animation: stage-in 380ms cubic-bezier(0.25, 0.8, 0.25, 1) var(--delay, 0ms) both;
+}
+.stage-pop {
+  animation: stage-pop 520ms cubic-bezier(0.25, 0.8, 0.25, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage-in,
+  .stage-pop {
+    animation: fade-in 160ms ease both;
+  }
+}
+
+/* City landmarks: line art that draws itself in once the section is on screen. */
+.trace {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  fill-opacity: 0;
+  transition:
+    stroke-dashoffset 1100ms cubic-bezier(0.45, 0, 0.1, 1) var(--delay, 0ms),
+    fill-opacity 600ms ease calc(var(--delay, 0ms) + 600ms);
+}
+[data-in-view="true"] .trace {
+  stroke-dashoffset: 0;
+  fill-opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .trace {
+    stroke-dashoffset: 0;
+    fill-opacity: 1;
+    transition: none;
+  }
+}
+
+/* Landmark palette, derived from the theme accent so it follows blue and green.
+   Declared on both theme selectors so the mixes resolve against the right accent. */
+:root,
+[data-theme="blue"],
+[data-theme="green"] {
+  --landmark-sky: color-mix(in oklab, var(--accent) 9%, var(--surface));
+  --landmark-ink: color-mix(in oklab, var(--accent) 55%, var(--ink));
+  --landmark-fill: color-mix(in oklab, var(--accent) 15%, var(--surface));
+}
+
+/* "Be the one they pick": an invisible tick drives each phase, and the active step's bar fills
+   in step with it. Both pause together under .is-paused (hover, off screen, or the pause button). */
+@keyframes phase-tick {
+  from {
+    opacity: 0.99;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.phase-tick {
+  animation: phase-tick var(--ms, 2000ms) linear forwards;
+}
+@keyframes step-progress {
+  from {
+    transform: scaleX(var(--from, 0));
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.step-progress {
+  animation: step-progress var(--ms, 2000ms) linear forwards;
+}
+@keyframes step-progress-y {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+.step-progress-y {
+  animation: step-progress-y var(--ms, 2000ms) linear forwards;
+}
+.is-paused .phase-tick,
+.is-paused .step-progress-y,
+.is-paused .step-progress {
+  animation-play-state: paused;
+}
+
+/* Resume scan: a line passing down a page. Reduced motion never shows the scan at all. */
+@keyframes scan-sweep {
+  from { transform: translateY(-2.5rem); }
+  to { transform: translateY(10rem); }
+}
+.scan-sweep { animation: scan-sweep 0.72s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate; }
+
+/* Headlines are Figtree: give them its own defaults, not Inter's character variants. */
+.font-display {
+  font-feature-settings: normal;
+}
