@@ -1,0 +1,78 @@
+[
+  {
+    "additional": "<div>\n<section data-turn-id=\"request-WEB:a073ca30-e233-43fc-a589-c2bd6f88cc6f-14\" data-testid=\"conversation-turn-10\" data-scroll-anchor=\"true\" data-turn=\"assistant\" dir=\"auto\">\n<div>&nbsp;</div>\n</section>\n</div>\n<div><span style=\"font-size: 18px;\"><strong>Perks That Go Beyond the Paycheck</strong></span></div>\n<div>• Relocation assistance to make your move seamless.</div>\n<div>• Free office meals (lunch &amp; dinner).</div>\n<div>",
+    "categories": {
+      "commitment": "Fulltime- Office",
+      "location": "Bengaluru",
+      "team": "Product",
+      "allLocations": [
+        "Bengaluru"
+      ]
+    },
+    "createdAt": 1793964871006,
+    "description": "<div><strong><span style=\"font-size: 18px;\">About Fam (previously FamPay)</span></strong></div>\n<div>\n<section data-turn-id=\"a0bad3fd-f0e8-4ac6-b942-0e507fab1e04\" data-testid=\"conversation-turn-11\" data-scroll-anchor=\"false\" data-turn=\"user\" dir=\"auto\"></section>\n<section data-turn-id=\"request-WEB:a073ca30-e233-43fc-a589-c2bd6f88cc6f-15\" data-testid=\"conversation-turn-12\" data-scroll-anchor=\"true\" data-turn=\"assistant\" dir=\"auto\">\n<div>\n<div>\n<div>",
+    "id": "811d4537-ade2-43fa-83c5-e2d07839b402",
+    "lists": [],
+    "text": "Data Analyst",
+    "country": "IN",
+    "workplaceType": "onsite",
+    "hostedUrl": "https://jobs.lever.co/fampay/811d4537-ade2-43fa-83c5-e2d07839b402",
+    "applyUrl": "https://jobs.lever.co/fampay/811d4537-ade2-43fa-83c5-e2d07839b402/apply"
+  },
+  {
+    "additional": "<div>\n<section data-turn-id=\"request-WEB:a073ca30-e233-43fc-a589-c2bd6f88cc6f-14\" data-testid=\"conversation-turn-10\" data-scroll-anchor=\"true\" data-turn=\"assistant\" dir=\"auto\">\n<div>&nbsp;</div>\n</section>\n</div>\n<div><span style=\"font-size: 18px;\"><strong>Perks That Go Beyond the Paycheck</strong></span></div>\n<div>• Relocation assistance to make your move seamless.</div>\n<div>• Free office meals (lunch &amp; dinner).</div>\n<div>",
+    "categories": {
+      "commitment": "Full Time",
+      "location": "Bengaluru",
+      "team": "People",
+      "allLocations": [
+        "Bengaluru",
+        "Mumbai"
+      ]
+    },
+    "createdAt": 1790679876288,
+    "description": "<div><strong><span style=\"font-size: 18px;\">About Fam (previously FamPay)</span></strong></div>\n<div>\n<section data-turn-id=\"a0bad3fd-f0e8-4ac6-b942-0e507fab1e04\" data-testid=\"conversation-turn-11\" data-scroll-anchor=\"false\" data-turn=\"user\" dir=\"auto\"></section>\n<section data-turn-id=\"request-WEB:a073ca30-e233-43fc-a589-c2bd6f88cc6f-15\" data-testid=\"conversation-turn-12\" data-scroll-anchor=\"true\" data-turn=\"assistant\" dir=\"auto\">\n<div>\n<div>\n<div>",
+    "id": "751d9bef-0cc3-43b3-ae59-7431010ba53b",
+    "lists": [
+      {
+        "text": "On the Job",
+        "content": "<div>\n\n<li><strong>Top Talent Hunter:</strong> Build the best functioning teams, ensuring we have the right people in the right roles</li>\n<li><strong>Strategic Partner to the Business:</strong>"
+      },
+      {
+        "text": "Must-haves (Min. qualifications)",
+        "content": "<div>\n\n<li>Requires <strong>8 to 12 years</strong> of experience across talent acquisition &amp; HRBP with expertise in leading cross-functional HR initiatives.</li>\n<li><strong>Hiring:</strong>"
+      }
+    ],
+    "text": "People and Culture Manager",
+    "country": "IN",
+    "workplaceType": "onsite",
+    "hostedUrl": "https://jobs.lever.co/fampay/751d9bef-0cc3-43b3-ae59-7431010ba53b",
+    "applyUrl": "https://jobs.lever.co/fampay/751d9bef-0cc3-43b3-ae59-7431010ba53b/apply",
+    "salaryRange": {
+      "currency": "INR",
+      "interval": "per-year-salary",
+      "min": 1800000,
+      "max": 2600000
+    }
+  },
+  {
+    "additional": "<div>\n<section data-turn-id=\"request-WEB:a073ca30-e233-43fc-a589-c2bd6f88cc6f-14\" data-testid=\"conversation-turn-10\" data-scroll-anchor=\"true\" data-turn=\"assistant\" dir=\"auto\">\n<div>&nbsp;</div>\n</section>\n</div>\n<div><span style=\"font-size: 18px;\"><strong>Perks That Go Beyond the Paycheck</strong></span></div>\n<div>• Relocation assistance to make your move seamless.</div>\n<div>• Free office meals (lunch &amp; dinner).</div>\n<div>",
+    "categories": {
+      "commitment": "Full Time",
+      "location": "Singapore",
+      "team": "People",
+      "allLocations": [
+        "Singapore"
+      ]
+    },
+    "createdAt": 1793779780338,
+    "description": "<div><strong><span style=\"font-size: 18px;\">About Fam (previously FamPay)</span></strong></div>\n<div>\n<section data-turn-id=\"a0bad3fd-f0e8-4ac6-b942-0e507fab1e04\" data-testid=\"conversation-turn-11\" data-scroll-anchor=\"false\" data-turn=\"user\" dir=\"auto\"></section>\n<section data-turn-id=\"request-WEB:a073ca30-e233-43fc-a589-c2bd6f88cc6f-15\" data-testid=\"conversation-turn-12\" data-scroll-anchor=\"true\" data-turn=\"assistant\" dir=\"auto\">\n<div>\n<div>\n<div>",
+    "id": "a7e3ad38-e09a-4d2a-8b6f-83d74a6c122c",
+    "lists": [],
+    "text": "People Operations Associate",
+    "country": "SG",
+    "workplaceType": "hybrid",
+    "hostedUrl": "https://jobs.lever.co/fampay/a7e3ad38-e09a-4d2a-8b6f-83d74a6c122c",
+    "applyUrl": "https://jobs.lever.co/fampay/a7e3ad38-e09a-4d2a-8b6f-83d74a6c122c/apply"
+  }
+]

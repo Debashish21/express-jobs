@@ -1,0 +1,143 @@
+{
+  "jobs": [
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/razorpaysoftwareprivatelimited/jobs/4754926005",
+      "employment": "employment_required",
+      "internal_job_id": 4464035005,
+      "location": {
+        "name": "Bengaluru"
+      },
+      "id": 4754926005,
+      "updated_at": "2026-11-18T03:38:21-05:00",
+      "requisition_id": "14958",
+      "title": "Communication Designer",
+      "company_name": "Razorpay Software Private Limited",
+      "first_published": "2026-11-18T03:38:21-05:00",
+      "language": "en",
+      "application_deadline": null,
+      "content": "&lt;div class=&quot;content-intro&quot;&gt;&lt;p&gt;Razorpay is one of India’s leading full-stack financial technology companies, powering the way businesses move, manage, and grow money. Founded in 2014 by Harshil Mathur and Shashank Kumar with a simple vision - to simplify payments for Indian businesses - we’ve since grown into a fintech powerhouse driving India’s digital payment revolution.&lt;/p&gt;\n&lt;p&gt;Razorpay powers millions of businesses with a smarter, scalable stack that goes beyond transactions to help them truly build and grow.&lt;/p&gt;\n&lt;p&gt;",
+      "departments": [
+        {
+          "id": 4024764005,
+          "name": "Marketing",
+          "child_ids": [
+            4134241005,
+            4024767005,
+            4024771005,
+            4024773005,
+            4024765005,
+            4024772005,
+            4024766005,
+            4024769005,
+            4024768005,
+            4024770005,
+            4024774005,
+            4024775005,
+            4149360005
+          ],
+          "parent_id": 4021992005
+        }
+      ],
+      "offices": [
+        {
+          "id": 4009552005,
+          "name": "Corporate",
+          "location": null,
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "ai_disclaimer": null,
+      "include_ai_disclaimer": null,
+      "ai_opt_out_request_url": null
+    },
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/razorpaysoftwareprivatelimited/jobs/4765352005",
+      "employment": "employment_required",
+      "internal_job_id": 4467891005,
+      "location": {
+        "name": "Bengaluru"
+      },
+      "id": 4765352005,
+      "updated_at": "2026-12-17T05:25:12-05:00",
+      "requisition_id": "15101",
+      "title": "Executive, Finance",
+      "company_name": "Razorpay Software Private Limited",
+      "first_published": "2026-12-17T05:25:12-05:00",
+      "language": "en",
+      "application_deadline": null,
+      "content": "&lt;div class=&quot;content-intro&quot;&gt;&lt;p&gt;Razorpay is one of India’s leading full-stack financial technology companies, powering the way businesses move, manage, and grow money. Founded in 2014 by Harshil Mathur and Shashank Kumar with a simple vision - to simplify payments for Indian businesses - we’ve since grown into a fintech powerhouse driving India’s digital payment revolution.&lt;/p&gt;\n&lt;p&gt;Razorpay powers millions of businesses with a smarter, scalable stack that goes beyond transactions to help them truly build and grow.&lt;/p&gt;\n&lt;p&gt;",
+      "departments": [
+        {
+          "id": 4024751005,
+          "name": "Finance",
+          "child_ids": [
+            4024742005,
+            4130657005,
+            4130658005,
+            4040797005,
+            4130659005,
+            4024752005,
+            4024753005,
+            4024754005,
+            4024755005,
+            4024756005
+          ],
+          "parent_id": 4021992005
+        }
+      ],
+      "offices": [
+        {
+          "id": 4009555005,
+          "name": "Payments",
+          "location": null,
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "ai_disclaimer": null,
+      "include_ai_disclaimer": null,
+      "ai_opt_out_request_url": null
+    },
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/razorpaysoftwareprivatelimited/jobs/4730552005",
+      "employment": "employment_required",
+      "internal_job_id": 4452812005,
+      "location": {
+        "name": "Malaysia"
+      },
+      "id": 4730552005,
+      "updated_at": "2026-09-28T07:02:10-04:00",
+      "requisition_id": "14667",
+      "title": "DevOps Enginer",
+      "company_name": "Razorpay Software Private Limited",
+      "first_published": "2026-09-03T05:17:10-04:00",
+      "language": "en",
+      "application_deadline": null,
+      "content": "&lt;div class=&quot;content-intro&quot;&gt;&lt;p&gt;Razorpay is one of India’s leading full-stack financial technology companies, powering the way businesses move, manage, and grow money. Founded in 2014 by Harshil Mathur and Shashank Kumar with a simple vision - to simplify payments for Indian businesses - we’ve since grown into a fintech powerhouse driving India’s digital payment revolution.&lt;/p&gt;\n&lt;p&gt;Razorpay powers millions of businesses with a smarter, scalable stack that goes beyond transactions to help them truly build and grow.&lt;/p&gt;\n&lt;p&gt;",
+      "departments": [
+        {
+          "id": 4024810005,
+          "name": "DevOps",
+          "child_ids": [],
+          "parent_id": 4024806005
+        }
+      ],
+      "offices": [
+        {
+          "id": 4020546005,
+          "name": "Curlec",
+          "location": null,
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "ai_disclaimer": null,
+      "include_ai_disclaimer": null,
+      "ai_opt_out_request_url": null
+    }
+  ],
+  "meta": {
+    "total": 3
+  }
+}

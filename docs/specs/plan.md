@@ -17,7 +17,6 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 
 - S0.13 Legal basics and lawyer review · milestone: A · features: M9 · owner: You
   - Longest lead time. Blocks the beta.
-- S0.4 Connectors wave 1: Greenhouse, Lever, Ashby · milestone: B · size: M · features: M1 · owner: Claude · needs: S0.1, S0.2, S0.3
 - S0.5 Normaliser: track, experience, city, work mode · milestone: B · size: M · features: M3 · owner: Claude · needs: S0.4
 - S0.8 Site on real data: search, filters, job page, trust badge · milestone: B · size: M · features: M4, M6, M8 · owner: Claude · needs: S0.5, S0.6
 - S0.8b Freshness ladder and Fresh stamp · milestone: C · size: S · features: M2, M8 · owner: Claude · needs: S0.6, S0.8
@@ -26,7 +25,7 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 - S0.6 Liveness and freshness · milestone: C · size: S · features: M2 · owner: Claude · needs: S0.4
 - S0.7 Deduplication · milestone: C · size: S · features: M3 · owner: Claude · needs: S0.5
 - S0.12 Quality report (internal page) · milestone: C · size: S · owner: Claude · needs: S0.6, S0.7
-- S0.10 Connectors wave 2: SmartRecruiters, Keka, Zoho, careers pages · milestone: D · size: L · features: M1 · owner: Claude · needs: S0.4
+- S0.10 Connectors wave 2: Keka, Zoho, careers pages · milestone: D · size: L · features: M1 · owner: Claude · needs: S0.4
 - S0.9 Salary and notice extraction with labels · milestone: D · size: M · features: M5 · owner: Claude · needs: S0.5
 - S0.3b Company registry to 400+ · milestone: D · size: M · features: M1 · owner: Claude · needs: S0.3
 - S0.11 Fit check and MCP on real listings · milestone: E · size: S · features: M7 · owner: Claude · needs: S0.8
@@ -35,6 +34,10 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 
 ## In progress
 
+- S0.4 Connectors wave 1: Greenhouse, Lever, Ashby, SmartRecruiters · milestone: B · size: M · features: M1 · owner: Claude · needs: S0.1, S0.2, S0.3
+  - All four built with contract tests on saved real responses (20 tests). Live check: `npm run connectors:check`.
+  - Live run 2026-12-20: 60/60 boards read, 7,522 jobs, 1,976 in India (matches the registry for every company), 100% with description and date. SmartRecruiters takes ~15 min a day at 1 request per second.
+  - Open: only 8 Lever and 7 Ashby companies so far, short of 10 each; closes when S0.3 adds companies. Daily ingest stays off until the S0.5 normaliser lands.
 - S0.3 Company registry: first 100 companies · milestone: A · size: M · features: M1 · owner: Claude
   - 60 companies with 1,976 India jobs verified and synced to Supabase (27 Greenhouse, 18 SmartRecruiters, 8 Lever, 7 Ashby).
   - Name guessing finds about 1 in 6. Careers-page check (fixed to 8 at a time) finds the rest: Razorpay on Greenhouse under a long board name; 7 on Keka, 3 on Zoho Recruit for wave 2; Darwinbox 14 (parked), Workday 12 (waiting on legal).

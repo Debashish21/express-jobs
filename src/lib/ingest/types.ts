@@ -22,8 +22,18 @@ export interface RawJob {
   url: string;
   /** Where to apply, when different from `url`. */
   applyUrl?: string;
-  /** Location exactly as the source wrote it. */
+  /** Main location exactly as the source wrote it. */
   location: string;
+  /** Further locations the same posting covers, as written. */
+  otherLocations?: string[];
+  /** Country as the source gives it: a code ("IN") or a name ("India"). */
+  country?: string;
+  /** Work mode, when the system has a field for it. */
+  workplace?: "onsite" | "hybrid" | "remote";
+  /** Seniority label, when the system has one (e.g. SmartRecruiters "Entry Level"). */
+  experienceLevel?: string;
+  /** e.g. "Full-time", "Internship". */
+  employmentType?: string;
   postedAt?: string | null;
   descriptionHtml?: string;
   departments?: string[];

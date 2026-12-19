@@ -57,6 +57,7 @@ GitHub Actions ──► npm run ingest ──► for each company:
 | `npm run registry:verify` | Check `data/registry-candidates.csv` against public job boards; write verified companies to `data/companies.csv` |
 | `npm run registry:detect -- <url>` | Find which hiring system a careers page uses (`--misses` checks every unverified candidate) |
 | `npm run registry:sync` | Copy `data/companies.csv` into Supabase (`--dry-run` to preview) |
+| `npm run connectors:check` | Read every registry board live through its connector and report jobs, India jobs, descriptions and pay. Read-only (`--system=lever`, `--limit=10`, `--save=raw.json`) |
 | `npm run plan` | Open the plan board at http://localhost:4321 (reads `docs/specs/plan.md`) |
 
 ## Configuration
