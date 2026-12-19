@@ -23,12 +23,13 @@ import { ROLE_JD_TEMPLATES, SAMPLE_RESUME_TEXT } from "@/data/ats-taxonomy";
 import { buildJobJdText, computeQuickSkillMatchScore } from "@/lib/job-filters";
 import { buildMarkdownAuditReport, runAtsScan } from "@/lib/ats-engine";
 import { parseResumeFileClient } from "@/lib/resume-parser";
-import { formatLpaRange, formatPageCount, plural } from "@/lib/format";
+import { formatPageCount, formatSalary, plural } from "@/lib/format";
 import { usePortalState } from "@/components/providers/PortalStateProvider";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Select } from "@/components/ui/Select";
 import { MatchBadge } from "@/components/jobs/JobRow";
 import type { AtsScanResult } from "@/types/portal";
+import { jobAgeDays } from "@/lib/job-meta";
 
 type JdMode = "portal-job" | "template" | "custom";
 
@@ -635,7 +636,7 @@ export function AtsScannerClient() {
       .filter((r) => r.match > 0)
       .sort(
         (a, b) =>
-          b.match - a.match || a.job.postedDaysAgo - b.job.postedDaysAgo,
+          b.match - a.match || jobAgeDays(a.job) - jobAgeDays(b.job),
       )
       .slice(0, 6);
   }, [result]);
@@ -821,8 +822,8 @@ export function AtsScannerClient() {
                         {ALL_JOBS.filter((j) => j.category === cat.slug).map(
                           (job) => (
                             <option key={job.slug} value={job.slug}>
-                              {job.title}, {job.company} (
-                              {formatLpaRange(job.ctcMinLpa, job.ctcMaxLpa)})
+                              {job.title}, {job.company}
+                              {job.salary && ` (${formatSalary(job.salary)})`}
                             </option>
                           ),
                         )}
@@ -1284,7 +1285,7 @@ export function AtsScannerClient() {
                             />
                             {job.company} · {job.city} ·{" "}
                             <span className="font-medium tabular-nums text-ink">
-                              {formatLpaRange(job.ctcMinLpa, job.ctcMaxLpa)}
+                              {formatSalary(job.salary)}
                             </span>
                           </p>
                         </div>

@@ -55,7 +55,7 @@ Today's `JobListing` (`src/types/portal.ts`) requires `ctcMinLpa`, `ctcMaxLpa`, 
 
 - New fields: `source` (system + board id), `sourceJobId`, `sourceUrl`, `companyDomain`, `firstSeenAt`, `lastSeenAt`, `postedAt` (if the source gives it), `status` (open/closed), `descriptionHtml` (stored, not shown in full), `rawLocation`.
 - Salary and notice become **labelled values**: `{ value, label: "stated" | "estimate" | "unknown", evidence?: string }`. Nothing is required.
-- `postedDaysAgo` is computed from `postedAt ?? firstSeenAt`.
+- `postedDaysAgo` is replaced by `jobAgeDays(job)`: days from `postedAt ?? firstSeenAt` to `lastSeenAt` (our last check), not to the clock, so server and browser render the same age.
 - Existing UI and MCP tools keep working on the new type (sample data adapted, then removed in Milestone E).
 
 **Done when:** types compile; all existing tests pass; a "stated" vs "unknown" salary renders differently in the job row.

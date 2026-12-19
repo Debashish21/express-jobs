@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import { ArrowRight, ArrowUpRight, ScanText } from "lucide-react";
 import { ALL_JOBS, getJobBySlug, getJobsByCategory } from "@/data/jobs";
 import { CATEGORY_MAP, isCategorySlug } from "@/data/categories";
-import { formatLpaRange, formatPostedAgo } from "@/lib/format";
+import { formatPostedAgo, formatSalary } from "@/lib/format";
 import { SaveJobButton } from "@/components/jobs/SaveJobButton";
 import { PageMasthead } from "@/components/layout/PageMasthead";
 import {
@@ -13,6 +13,7 @@ import {
   JobFacts,
   jobFacts,
 } from "@/components/jobs/JobDetailBody";
+import { jobAgeDays } from "@/lib/job-meta";
 
 export function generateStaticParams() {
   return ALL_JOBS.map((job) => ({ category: job.category, slug: job.slug }));
@@ -28,7 +29,7 @@ export async function generateMetadata({
   if (!job) return { title: "Role not found" };
   return {
     title: `${job.title} at ${job.company}, ${job.city}`,
-    description: `${formatLpaRange(job.ctcMinLpa, job.ctcMaxLpa)}. ${job.summary}`,
+    description: job.salary ? `${formatSalary(job.salary)}. ${job.summary}` : job.summary,
   };
 }
 
@@ -49,12 +50,12 @@ export default async function JobDetailPage({
     .sort(
       (a, b) =>
         Number(b.subRole === job.subRole) - Number(a.subRole === job.subRole) ||
-        a.postedDaysAgo - b.postedDaysAgo,
+        jobAgeDays(a) - jobAgeDays(b),
     )
     .slice(0, 4);
 
   const posted = new Date();
-  posted.setDate(posted.getDate() - job.postedDaysAgo);
+  posted.setDate(posted.getDate() - jobAgeDays(job));
 
   const jsonLd = {
     "@context": "https://schema.org/",
@@ -82,16 +83,19 @@ export default async function JobDetailPage({
             },
           },
         }),
-    baseSalary: {
-      "@type": "MonetaryAmount",
-      currency: "INR",
-      value: {
-        "@type": "QuantitativeValue",
-        minValue: job.ctcMinLpa * 100000,
-        maxValue: job.ctcMaxLpa * 100000,
-        unitText: "YEAR",
+    // Only a salary the company stated goes into search-engine markup; never our estimates.
+    ...(job.salary?.label === "stated" && {
+      baseSalary: {
+        "@type": "MonetaryAmount",
+        currency: "INR",
+        value: {
+          "@type": "QuantitativeValue",
+          minValue: job.salary.minLpa * 100000,
+          maxValue: job.salary.maxLpa * 100000,
+          unitText: "YEAR",
+        },
       },
-    },
+    }),
   };
 
   return (
@@ -120,7 +124,7 @@ export default async function JobDetailPage({
             <span className="text-white/75">
               {" "}
               · {job.subRole} · posted{" "}
-              {formatPostedAgo(job.postedDaysAgo).toLowerCase()}
+              {formatPostedAgo(jobAgeDays(job)).toLowerCase()}
             </span>
           </>
         }
@@ -208,7 +212,7 @@ export default async function JobDetailPage({
                         </span>
                       </span>
                       <span className="shrink-0 text-[13px] font-semibold tabular-nums text-ink">
-                        {formatLpaRange(rel.ctcMinLpa, rel.ctcMaxLpa)}
+                        {formatSalary(rel.salary)}
                       </span>
                     </Link>
                   </li>

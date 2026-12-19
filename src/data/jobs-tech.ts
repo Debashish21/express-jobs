@@ -1,6 +1,6 @@
-import type { JobListing } from "@/types/portal";
+import type { SampleJob } from "@/data/sample-job";
 
-export const TECH_AND_PRODUCT_JOBS: JobListing[] = [
+export const TECH_AND_PRODUCT_JOBS: SampleJob[] = [
   // =========================================================================
   // 1. SOFTWARE, CLOUD & SECURITY (10 roles)
   // =========================================================================

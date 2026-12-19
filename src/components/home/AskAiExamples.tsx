@@ -3,7 +3,8 @@
 import { useId, useState } from "react";
 import Link from "next/link";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
-import { LpaFigure } from "@/components/jobs/JobRow";
+import { SalaryFigure } from "@/components/jobs/JobRow";
+import type { SalaryInfo } from "@/types/portal";
 
 export type AskAiExample =
   | {
@@ -14,8 +15,7 @@ export type AskAiExample =
       jobs: {
         title: string;
         company: string;
-        min: number;
-        max: number;
+        salary: SalaryInfo | null;
         detail: string;
         href: string;
       }[];
@@ -61,11 +61,11 @@ function Answer({ example }: { example: AskAiExample }) {
                       {job.company} · {job.detail}
                     </span>
                     <span className="mt-1 block text-[15px] sm:hidden">
-                      <LpaFigure min={job.min} max={job.max} />
+                      <SalaryFigure salary={job.salary} />
                     </span>
                   </span>
                   <span className="hidden shrink-0 text-[15px] sm:block">
-                    <LpaFigure min={job.min} max={job.max} />
+                    <SalaryFigure salary={job.salary} />
                   </span>
                 </Link>
               </li>

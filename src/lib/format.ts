@@ -1,3 +1,5 @@
+import type { NoticeInfo, SalaryInfo } from "@/types/portal";
+
 const inrCompactFormatter = new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 1,
 });
@@ -7,6 +9,21 @@ export function formatLpaRange(minLpa: number, maxLpa: number): string {
     return `₹${inrCompactFormatter.format(minLpa)} LPA`;
   }
   return `₹${inrCompactFormatter.format(minLpa)}–${inrCompactFormatter.format(maxLpa)} LPA`;
+}
+
+export const SALARY_NOT_STATED = "Salary not stated";
+
+/** A stated or estimated salary range, or "Salary not stated". Estimates say so. */
+export function formatSalary(salary: SalaryInfo | null): string {
+  if (!salary) return SALARY_NOT_STATED;
+  const range = formatLpaRange(salary.minLpa, salary.maxLpa);
+  return salary.label === "estimate" ? `${range} (estimate)` : range;
+}
+
+/** "Immediate joiners", "Notice up to 30 days", or null when the listing doesn't say. */
+export function formatNotice(notice: NoticeInfo | null): string | null {
+  if (!notice) return null;
+  return notice.policy === "Immediate" ? "Immediate joiners" : `Notice ${notice.policy.toLowerCase()}`;
 }
 
 export function formatPostedAgo(daysAgo: number): string {

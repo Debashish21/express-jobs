@@ -7,7 +7,7 @@ import { buildJobJdText, filterJobs } from "@/lib/job-filters";
 import { computeHiringPatterns } from "@/lib/hiring-patterns";
 import { runAtsScan } from "@/lib/ats-engine";
 import { buildInterviewPrep } from "@/lib/interview-prep";
-import { formatLpaRange } from "@/lib/format";
+import { formatSalary } from "@/lib/format";
 import { SectionHeading } from "@/components/home/SectionHeading";
 import { McpDemo, type McpDemoScript } from "@/components/home/McpDemo";
 import { InViewSection } from "@/components/ui/InViewSection";
@@ -29,7 +29,7 @@ const SCRIPTS: McpDemoScript[] = [
     jobs: DEMO_JOBS.map((j) => ({
       title: j.title,
       company: j.company,
-      salary: formatLpaRange(j.ctcMinLpa, j.ctcMaxLpa),
+      salary: formatSalary(j.salary),
       slug: j.slug,
     })),
     fit: { score: DEMO_SCAN.overallScore, verdict: DEMO_SCAN.verdict },

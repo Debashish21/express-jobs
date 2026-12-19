@@ -38,9 +38,8 @@ const EXAMPLES: AskAiExample[] = [
     jobs: SEARCH.map((j) => ({
       title: j.title,
       company: j.company,
-      min: j.ctcMinLpa,
-      max: j.ctcMaxLpa,
-      detail: `${j.experienceBand} · notice: ${j.noticePeriod.toLowerCase()}`,
+      salary: j.salary,
+      detail: j.notice ? `${j.experienceBand} · notice: ${j.notice.policy.toLowerCase()}` : j.experienceBand,
       href: `/jobs/${j.category}/${j.slug}`,
     })),
   },
