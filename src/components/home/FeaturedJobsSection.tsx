@@ -12,6 +12,7 @@ import { usePortalState } from "@/components/providers/PortalStateProvider";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { JobRow } from "@/components/jobs/JobRow";
 import type { CategorySlug } from "@/types/portal";
+import { jobAgeDays } from "@/lib/job-meta";
 
 type Filter = CategorySlug | "featured";
 
@@ -57,7 +58,7 @@ export function FeaturedJobsSection() {
         ? ALL_JOBS.filter((j) => j.featured)
         : ALL_JOBS.filter((j) => j.category === filter);
     return [...pool]
-      .sort((a, b) => a.postedDaysAgo - b.postedDaysAgo)
+      .sort((a, b) => jobAgeDays(a) - jobAgeDays(b))
       .slice(0, 5);
   }, [filter]);
 

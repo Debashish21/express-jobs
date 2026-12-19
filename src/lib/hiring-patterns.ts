@@ -1,5 +1,6 @@
 import { CATEGORIES } from "@/data/categories";
 import type { CategorySlug, IndiaCity, JobListing } from "@/types/portal";
+import { jobAgeDays } from "@/lib/job-meta";
 
 export const PATTERN_WINDOW_DAYS = 30;
 const WEEKS = 4;
@@ -43,9 +44,9 @@ const isFresher = (j: JobListing) => j.experienceBand === "Intern / Fresher" || 
  * the listings passed in; nothing is estimated.
  */
 export function computeHiringPatterns(allJobs: JobListing[], track?: CategorySlug): HiringPatterns {
-  const windowJobs = allJobs.filter((j) => j.postedDaysAgo <= PATTERN_WINDOW_DAYS);
+  const windowJobs = allJobs.filter((j) => jobAgeDays(j) <= PATTERN_WINDOW_DAYS);
   const jobs = track ? windowJobs.filter((j) => j.category === track) : windowJobs;
-  const weekOf = (j: JobListing) => Math.floor(j.postedDaysAgo / 7);
+  const weekOf = (j: JobListing) => Math.floor(jobAgeDays(j) / 7);
 
   const weeks: WeekBucket[] = Array.from({ length: WEEKS }, (_, i) => {
     const weeksAgo = WEEKS - 1 - i;

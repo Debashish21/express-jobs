@@ -4,6 +4,7 @@ import type {
   JobFilterParams,
   JobListing,
 } from "@/types/portal";
+import { jobAgeDays, noticePolicy, salaryMax, salaryMin, withSalary } from "@/lib/job-meta";
 
 const REGEX_META_RE = /[.*+?^${}()|[\]\\]/g;
 
@@ -120,13 +121,15 @@ export function filterJobs(
     if (
       params.noticePeriod &&
       params.noticePeriod !== "all" &&
-      job.noticePeriod !== params.noticePeriod
+      // Most listings don't state notice terms, so only a stated, different policy excludes a job.
+      noticePolicy(job) !== null &&
+      noticePolicy(job) !== params.noticePeriod
     ) {
       return false;
     }
     if (params.postedWithin && params.postedWithin !== "all") {
       const maxDays = Number(params.postedWithin);
-      if (job.postedDaysAgo > maxDays) return false;
+      if (jobAgeDays(job) > maxDays) return false;
     }
 
     if (tokens.length > 0) {
@@ -162,22 +165,22 @@ export function filterJobs(
 
   return [...filtered].sort((a, b) => {
     if (sort === "newest") {
-      return a.postedDaysAgo - b.postedDaysAgo || b.ctcMaxLpa - a.ctcMaxLpa;
+      return jobAgeDays(a) - jobAgeDays(b) || salaryMax(b) - salaryMax(a);
     }
     if (sort === "ctc-desc") {
-      return b.ctcMaxLpa - a.ctcMaxLpa || b.ctcMinLpa - a.ctcMinLpa;
+      return salaryMax(b) - salaryMax(a) || salaryMin(b) - salaryMin(a);
     }
     if (sort === "ats-match" && resumeSkills.length > 0) {
       return (
         computeQuickSkillMatchScore(b, resumeSkills) -
           computeQuickSkillMatchScore(a, resumeSkills) ||
-        a.postedDaysAgo - b.postedDaysAgo
+        jobAgeDays(a) - jobAgeDays(b)
       );
     }
     // Relevance: featured first, then newest, then higher CTC
     const featuredDelta = Number(Boolean(b.featured)) - Number(Boolean(a.featured));
     if (featuredDelta !== 0) return featuredDelta;
-    return a.postedDaysAgo - b.postedDaysAgo || b.ctcMaxLpa - a.ctcMaxLpa;
+    return jobAgeDays(a) - jobAgeDays(b) || salaryMax(b) - salaryMax(a);
   });
 }
 
@@ -209,8 +212,8 @@ export function computeCategoryMetrics(
   return {
     slug,
     count: catJobs.length,
-    medianMinLpa: computeMedian(catJobs.map((j) => j.ctcMinLpa)),
-    medianMaxLpa: computeMedian(catJobs.map((j) => j.ctcMaxLpa)),
+    medianMinLpa: computeMedian(withSalary(catJobs).map((j) => j.salary.minLpa)),
+    medianMaxLpa: computeMedian(withSalary(catJobs).map((j) => j.salary.maxLpa)),
     remoteCount: catJobs.filter((j) => j.workMode === "Remote").length,
     fresherCount: catJobs.filter(
       (j) => j.experienceBand === "Intern / Fresher" || j.minYears === 0,
@@ -256,10 +259,10 @@ export function computeHubMetrics(jobs: JobListing[]): HubMetrics[] {
       fresherCount: cityJobs.filter(
         (j) => j.experienceBand === "Intern / Fresher" || j.minYears === 0,
       ).length,
-      medianMinLpa: computeMedian(cityJobs.map((j) => j.ctcMinLpa)),
-      medianMaxLpa: computeMedian(cityJobs.map((j) => j.ctcMaxLpa)),
+      medianMinLpa: computeMedian(withSalary(cityJobs).map((j) => j.salary.minLpa)),
+      medianMaxLpa: computeMedian(withSalary(cityJobs).map((j) => j.salary.maxLpa)),
       medianMidLpa: computeMedian(
-        cityJobs.map((j) => (j.ctcMinLpa + j.ctcMaxLpa) / 2),
+        withSalary(cityJobs).map((j) => (j.salary.minLpa + j.salary.maxLpa) / 2),
       ),
       topCategorySlug,
     });
@@ -273,10 +276,20 @@ export function computeHubMetrics(jobs: JobListing[]): HubMetrics[] {
   );
 }
 
+function jdFactsLine(job: JobListing): string {
+  const parts = [`Experience: ${job.minYears}–${job.maxYears} years`];
+  if (job.salary) {
+    const structure = job.salary.structure ? ` (${job.salary.structure})` : "";
+    parts.push(`CTC: ₹${job.salary.minLpa}–${job.salary.maxLpa} LPA${structure}`);
+  }
+  if (job.notice) parts.push(`Notice Period: ${job.notice.policy}`);
+  return parts.join(" | ");
+}
+
 export function buildJobJdText(job: JobListing): string {
   return [
     `${job.title} — ${job.company} (${job.city}, ${job.workMode})`,
-    `Experience: ${job.minYears}–${job.maxYears} years | CTC: ₹${job.ctcMinLpa}–${job.ctcMaxLpa} LPA (${job.compStructure}) | Notice Period: ${job.noticePeriod}`,
+    jdFactsLine(job),
     "",
     "About the Role:",
     job.summary,
@@ -295,5 +308,5 @@ export function buildJobJdText(job: JobListing): string {
 
 /** Roles posted within the last `days` days, counted the same way as the "Posted" filter. */
 export function countPostedWithin(jobs: JobListing[], days: number): number {
-  return jobs.filter((job) => job.postedDaysAgo <= days).length;
+  return jobs.filter((job) => jobAgeDays(job) <= days).length;
 }

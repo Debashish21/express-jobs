@@ -8,7 +8,10 @@ import {
   computeQuickSkillMatchScore,
   filterJobs,
 } from "@/lib/job-filters";
-import type { JobListing } from "@/types/portal";
+import type { JobListing, SalaryInfo } from "@/types/portal";
+
+const pay = (minLpa: number, maxLpa: number): SalaryInfo => ({ minLpa, maxLpa, label: "stated" });
+import { jobAgeDays } from "@/lib/job-meta";
 
 describe("India Job Dataset & Filter Engine", () => {
   it("maintains 6 categories and 60 jobs with 10 roles per category", () => {
@@ -35,19 +38,19 @@ describe("India Job Dataset & Filter Engine", () => {
     expect(slugs.size).toBe(ALL_JOBS.length);
 
     for (const job of ALL_JOBS) {
-      expect(job.compStructure.trim().length).toBeGreaterThan(0);
+      expect(job.salary?.structure?.trim().length ?? 0).toBeGreaterThan(0);
       expect("applicantsCount" in job).toBe(false);
-      expect(job.postedDaysAgo).toBeGreaterThanOrEqual(0);
-      expect(job.postedDaysAgo).toBeLessThanOrEqual(24);
+      expect(jobAgeDays(job)).toBeGreaterThanOrEqual(0);
+      expect(jobAgeDays(job)).toBeLessThanOrEqual(24);
       expect(job.workMode === "Remote").toBe(job.city === "Remote (India)");
     }
 
     // Freshness distribution should span realistically beyond 1-6 days while keeping fresh roles in each category
-    expect(Math.max(...ALL_JOBS.map((j) => j.postedDaysAgo))).toBeGreaterThanOrEqual(20);
+    expect(Math.max(...ALL_JOBS.map((j) => jobAgeDays(j)))).toBeGreaterThanOrEqual(20);
     for (const cat of CATEGORIES) {
       const catJobs = ALL_JOBS.filter((j) => j.category === cat.slug);
-      expect(catJobs.some((j) => j.postedDaysAgo <= 7)).toBe(true);
-      expect(catJobs.some((j) => j.postedDaysAgo > 7)).toBe(true);
+      expect(catJobs.some((j) => jobAgeDays(j) <= 7)).toBe(true);
+      expect(catJobs.some((j) => jobAgeDays(j) > 7)).toBe(true);
     }
   });
 
@@ -118,7 +121,7 @@ describe("India Job Dataset & Filter Engine", () => {
     expect(freshers.length).toBeGreaterThan(0);
     for (const job of freshers) {
       expect(job.experienceBand).toBe("Intern / Fresher");
-      expect(job.postedDaysAgo).toBeLessThanOrEqual(7);
+      expect(jobAgeDays(job)).toBeLessThanOrEqual(7);
     }
   });
 
@@ -156,7 +159,7 @@ describe("India Job Dataset & Filter Engine", () => {
     const originalOrder = ALL_JOBS.map((j) => j.id);
 
     const byCtc = filterJobs(ALL_JOBS, { sort: "ctc-desc" });
-    expect(byCtc[0].ctcMaxLpa).toBeGreaterThanOrEqual(byCtc[byCtc.length - 1].ctcMaxLpa);
+    expect(byCtc[0].salary!.maxLpa).toBeGreaterThanOrEqual(byCtc[byCtc.length - 1].salary!.maxLpa);
     expect(ALL_JOBS.map((j) => j.id)).toEqual(originalOrder);
 
     const resumeSkills = ["Python", "LLMs", "RAG", "Prompt Engineering", "FastAPI"];
@@ -188,9 +191,9 @@ describe("India Job Dataset & Filter Engine", () => {
 
     // Verify median (not unweighted mean) on an outlier-skewed synthetic hub
     const skewedHubJobs: JobListing[] = [
-      { ...ALL_JOBS[0], id: "s1", city: "Pune", ctcMinLpa: 8, ctcMaxLpa: 12, category: "consulting-ops-hr" },
-      { ...ALL_JOBS[0], id: "s2", city: "Pune", ctcMinLpa: 10, ctcMaxLpa: 14, category: "consulting-ops-hr" },
-      { ...ALL_JOBS[0], id: "s3", city: "Pune", ctcMinLpa: 80, ctcMaxLpa: 100, category: "ai-ml-data" },
+      { ...ALL_JOBS[0], id: "s1", city: "Pune", salary: pay(8, 12), category: "consulting-ops-hr" },
+      { ...ALL_JOBS[0], id: "s2", city: "Pune", salary: pay(10, 14), category: "consulting-ops-hr" },
+      { ...ALL_JOBS[0], id: "s3", city: "Pune", salary: pay(80, 100), category: "ai-ml-data" },
     ];
     const [puneHub] = computeHubMetrics(skewedHubJobs);
     expect(puneHub.city).toBe("Pune");
@@ -204,7 +207,7 @@ describe("India Job Dataset & Filter Engine", () => {
   it("includes compStructure cleanly in generated JD text", () => {
     const razorpay = getJobById("job-scs-01")!;
     const jd = buildJobJdText(razorpay);
-    expect(jd).toContain(razorpay.compStructure);
+    expect(jd).toContain(razorpay.salary!.structure!);
     expect(jd).toContain(razorpay.title);
   });
 });

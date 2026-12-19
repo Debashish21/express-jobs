@@ -10,13 +10,16 @@ import {
   ScanText,
 } from "lucide-react";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
-import type { JobListing } from "@/types/portal";
+import type { JobListing, SalaryInfo } from "@/types/portal";
 import {
   formatExperienceRange,
   formatLpaRange,
+  formatNotice,
   formatPostedAgo,
+  SALARY_NOT_STATED,
 } from "@/lib/format";
 import { SaveJobButton } from "@/components/jobs/SaveJobButton";
+import { jobAgeDays } from "@/lib/job-meta";
 
 interface JobRowProps {
   job: JobListing;
@@ -56,6 +59,33 @@ export function LpaFigure({
   );
 }
 
+/** The salary, or a quiet "Salary not stated". Estimates are marked so they're never read as the company's figure. */
+export function SalaryFigure({
+  salary,
+  className = "",
+}: {
+  salary: SalaryInfo | null;
+  className?: string;
+}) {
+  if (!salary) {
+    return (
+      <span className={`whitespace-nowrap text-[max(0.8em,12.5px)] font-medium text-muted ${className}`}>
+        {SALARY_NOT_STATED}
+      </span>
+    );
+  }
+  return (
+    <span className={`whitespace-nowrap ${className}`}>
+      <LpaFigure min={salary.minLpa} max={salary.maxLpa} />
+      {salary.label === "estimate" && (
+        <span className="ms-1 text-[max(0.7em,11px)] font-medium text-muted" title="Our estimate, not stated by the company">
+          est.
+        </span>
+      )}
+    </span>
+  );
+}
+
 export function MatchBadge({
   score,
   className = "",
@@ -89,7 +119,7 @@ export function JobRow({
   const href = `/jobs/${job.category}/${job.slug}`;
   const Heading = headingLevel;
   const showMatch = matchScore !== null && matchScore > 0;
-  const fresh = job.postedDaysAgo <= 1;
+  const fresh = jobAgeDays(job) <= 1;
   const glance = variant === "glance";
 
   function handleClick(e: MouseEvent<HTMLAnchorElement>) {
@@ -134,12 +164,12 @@ export function JobRow({
                 <BriefcaseBusiness className="size-3.5 shrink-0 text-faint" strokeWidth={1.75} aria-hidden="true" />
                 {formatExperienceRange(job.minYears, job.maxYears)}
               </li>
-              {!glance && (
+              {!glance && job.notice && (
                 <li className="inline-flex items-center gap-1.5">
                   <CalendarClock className="size-3.5 shrink-0 text-faint" strokeWidth={1.75} aria-hidden="true" />
                   <span>
                     <span className="sr-only">Notice period: </span>
-                    {job.noticePeriod === "Immediate" ? "Immediate joiners" : `Notice ${job.noticePeriod.toLowerCase()}`}
+                    {formatNotice(job.notice)}
                   </span>
                 </li>
               )}
@@ -151,17 +181,19 @@ export function JobRow({
         <div className="flex items-center justify-between gap-3 ps-[54px] sm:ps-[60px] @3xl:justify-end @3xl:gap-5 @3xl:ps-0">
           <div className="min-w-0 @3xl:text-end">
             <p className="text-lg leading-none">
-              <LpaFigure min={job.ctcMinLpa} max={job.ctcMaxLpa} />
+              <SalaryFigure salary={job.salary} />
             </p>
             <p className="mt-1.5 text-[13px] leading-snug text-muted">
-              <span className="hidden sm:inline">
-                {job.compStructure}
-                <span aria-hidden="true" className="px-1.5 text-faint">
-                  ·
+              {job.salary?.structure && (
+                <span className="hidden sm:inline">
+                  {job.salary.structure}
+                  <span aria-hidden="true" className="px-1.5 text-faint">
+                    ·
+                  </span>
                 </span>
-              </span>
+              )}
               <span className={`whitespace-nowrap tabular-nums ${fresh ? "font-medium text-accent-text" : ""}`}>
-                {formatPostedAgo(job.postedDaysAgo)}
+                {formatPostedAgo(jobAgeDays(job))}
               </span>
             </p>
           </div>

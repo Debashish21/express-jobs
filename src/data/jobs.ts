@@ -1,14 +1,20 @@
 import { TECH_AND_PRODUCT_JOBS } from "@/data/jobs-tech";
 import { BUSINESS_AND_FINANCE_JOBS } from "@/data/jobs-business";
 import { CATEGORIES } from "@/data/categories";
+import { sampleToListing } from "@/data/sample-job";
 import type { CategorySlug, JobListing } from "@/types/portal";
 
-export const ALL_JOBS: JobListing[] = [
-  ...TECH_AND_PRODUCT_JOBS,
-  ...BUSINESS_AND_FINANCE_JOBS,
-];
+const SAMPLE_JOBS = [...TECH_AND_PRODUCT_JOBS, ...BUSINESS_AND_FINANCE_JOBS];
+const loadedAt = new Date();
 
-// Dataset integrity check: valid categories, unique IDs/slugs, compStructure, and remote consistency
+export const ALL_JOBS: JobListing[] = SAMPLE_JOBS.map((job) => sampleToListing(job, loadedAt));
+
+// Sample integrity check: valid categories, unique IDs/slugs, compStructure, and remote consistency
+for (const job of SAMPLE_JOBS) {
+  if (!job.compStructure.trim()) {
+    throw new Error(`Missing compStructure on sample job "${job.id}"`);
+  }
+}
 const validSlugs = new Set<string>(CATEGORIES.map((c) => c.slug));
 const seenIds = new Set<string>();
 const seenSlugs = new Set<string>();
@@ -27,9 +33,6 @@ for (const job of ALL_JOBS) {
   }
   seenSlugs.add(job.slug);
 
-  if (!job.compStructure.trim()) {
-    throw new Error(`Missing compStructure on job "${job.id}"`);
-  }
   if ((job.workMode === "Remote") !== (job.city === "Remote (India)")) {
     throw new Error(
       `Remote workMode/city mismatch on job "${job.id}": city="${job.city}", workMode="${job.workMode}"`,

@@ -1,6 +1,6 @@
-import type { JobListing } from "@/types/portal";
+import type { SampleJob } from "@/data/sample-job";
 
-export const BUSINESS_AND_FINANCE_JOBS: JobListing[] = [
+export const BUSINESS_AND_FINANCE_JOBS: SampleJob[] = [
   // =========================================================================
   // 4. MARKETING, SALES & GROWTH (10 roles)
   // =========================================================================

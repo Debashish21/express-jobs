@@ -15,9 +15,6 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 
 ## To do
 
-- D1 Choose the database (Supabase or Neon, Postgres) · milestone: A · owner: You
-- D2 Create the stage-0 branch from initial-app · milestone: A · owner: Claude · needs: P1
-- S0.1 Data model v2: real jobs with provenance · milestone: A · size: S · features: M3, M5 · owner: Claude · needs: D2
 - S0.2 Storage and daily scheduler · milestone: A · size: M · features: M1, M2 · owner: Claude · needs: S0.1, D1
 - S0.3 Company registry: first 100 companies · milestone: A · size: M · features: M1 · owner: Claude
   - Grows to 400+ in Milestone D. Measures the coverage risk.
@@ -38,8 +35,6 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 
 ## In progress
 
-- P1 Review and merge the market-research PR · milestone: Prep · owner: You
-
 ## Blocked
 
 ## Done
@@ -47,3 +42,7 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 - R1 Market research, phases 1–6 · milestone: Prep · owner: Claude · done: 2026-12-19
 - R2 Market research presentation · milestone: Prep · owner: Claude · done: 2026-12-19
 - R3 Specs roadmap and Stage 0 PRD · milestone: Prep · owner: Claude · done: 2026-12-19
+- P1 Review and merge the market-research PR · milestone: Prep · owner: You · done: 2026-12-19
+- D1 Choose the database: Supabase (Postgres) · milestone: A · owner: You · done: 2026-12-19
+- D2 Create the stage-0 branch from initial-app · milestone: A · owner: Claude · needs: P1 · done: 2026-12-19
+- S0.1 Data model v2: real jobs with provenance · milestone: A · size: S · features: M3, M5 · owner: Claude · needs: D2 · done: 2026-12-19

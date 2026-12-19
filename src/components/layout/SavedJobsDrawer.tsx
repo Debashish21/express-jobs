@@ -6,7 +6,7 @@ import { Bookmark, MapPin, ScanText, Trash2 } from "lucide-react";
 import { usePortalState } from "@/components/providers/PortalStateProvider";
 import { Sheet } from "@/components/ui/Sheet";
 import { ALL_JOBS } from "@/data/jobs";
-import { formatLpaRange } from "@/lib/format";
+import { formatSalary } from "@/lib/format";
 
 export function SavedJobsDrawer() {
   const { savedJobIds, toggleSaveJob, clearSavedJobs, savedDrawerOpen, setSavedDrawerOpen } = usePortalState();
@@ -83,7 +83,7 @@ export function SavedJobsDrawer() {
                     {job.city}
                   </span>
                   <span className="font-semibold tabular-nums text-ink">
-                    {formatLpaRange(job.ctcMinLpa, job.ctcMaxLpa)}
+                    {formatSalary(job.salary)}
                   </span>
                 </p>
                 <Link

@@ -1,5 +1,5 @@
 import type { JobListing } from "@/types/portal";
-import { formatExperienceRange, formatLpaRange } from "@/lib/format";
+import { formatExperienceRange, formatSalary } from "@/lib/format";
 
 function Section({
   title,
@@ -122,12 +122,20 @@ export function jobFacts(job: JobListing): Fact[] {
   return [
     {
       label: "Salary (CTC)",
-      value: formatLpaRange(job.ctcMinLpa, job.ctcMaxLpa),
-      sub: job.compStructure,
+      value: formatSalary(job.salary),
+      sub: job.salary
+        ? [job.salary.structure, job.salary.label === "estimate" ? "Our estimate" : "Stated by company"]
+            .filter(Boolean)
+            .join(" · ")
+        : "The company doesn't say",
     },
     { label: "Experience", value: experience, sub: experienceSub },
     { label: "Location", value: job.city, sub: job.workMode },
-    { label: "Notice period", value: job.noticePeriod },
+    {
+      label: "Notice period",
+      value: job.notice?.policy ?? "Not stated",
+      sub: job.notice ? undefined : "The company doesn't say",
+    },
   ];
 }
 
