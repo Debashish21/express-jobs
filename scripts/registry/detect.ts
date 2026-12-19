@@ -34,7 +34,7 @@ export function detectOtherSystem(html: string): string | null {
   return null;
 }
 
-const IGNORED_IDS = new Set(["embed", "api", "v1", "jobs", "careers", "static", "assets"]);
+const IGNORED_IDS = new Set(["embed", "api", "v1", "jobs", "careers", "static", "assets", "cdn", "www", "app"]);
 
 export function detectAts(html: string): { system: AtsSystem; boardId: string } | { system: "careers-page"; boardId: null } | null {
   for (const [system, re] of PATTERNS) {
@@ -55,29 +55,46 @@ async function checkMisses() {
   const politeFetch = createPoliteFetch({ timeoutMs: 15_000 });
   console.log(`Checking careers pages of ${misses.length} companies…`);
 
-  const results = await Promise.all(misses.map(async (c) => {
+  type Result = { name: string; domain: string; url: string; system: string; boardId: string; reason: string };
+  async function check(c: Record<string, string>): Promise<Result> {
+    const base = { name: c.name, domain: c.domain };
+    let reason = "";
     for (const url of [`https://${c.domain}/careers`, `https://www.${c.domain}/careers`, `https://careers.${c.domain}`]) {
       try {
         const res = await politeFetch(url, { headers: { Accept: "text/html" }, redirect: "follow" });
-        if (!res.ok) continue;
+        if (!res.ok) { reason = `HTTP ${res.status}`; continue; }
         const html = await res.text();
         const found = detectAts(html);
-        if (found) return { name: c.name, domain: c.domain, url, system: found.system, boardId: found.boardId ?? "" };
+        if (found) return { ...base, url, system: found.system, boardId: found.boardId ?? "", reason: "" };
         const other = detectOtherSystem(html);
-        if (other) return { name: c.name, domain: c.domain, url, system: `other:${other}`, boardId: "" };
-        return { name: c.name, domain: c.domain, url, system: "unknown", boardId: "" };
-      } catch {
-        // try the next URL
+        if (other) return { ...base, url, system: `other:${other}`, boardId: "", reason: "" };
+        return { ...base, url, system: "unknown", boardId: "", reason: "no hiring system in the page HTML" };
+      } catch (err) {
+        const e = err as Error & { cause?: { code?: string } };
+        reason = e.name === "TimeoutError" ? "timeout" : e.cause?.code ?? e.message;
       }
     }
-    return { name: c.name, domain: c.domain, url: "", system: "no-page", boardId: "" };
+    return { ...base, url: "", system: "no-page", boardId: "", reason };
+  }
+
+  // At most 8 pages at a time: careers pages can be ~1 MB each.
+  const results: Result[] = new Array(misses.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    while (next < misses.length) {
+      const i = next++;
+      results[i] = await check(misses[i]);
+    }
   }));
 
-  const lines = ["name,domain,system,board_id,url", ...results.map((r) => [r.name, r.domain, r.system, r.boardId, r.url].join(","))];
+  const lines = ["name,domain,system,board_id,url,reason", ...results.map((r) => [r.name, r.domain, r.system, r.boardId, r.url, r.reason].join(","))];
   writeFileSync("data/registry-detected.csv", lines.join("\n") + "\n");
   const counts: Record<string, number> = {};
   for (const r of results) counts[r.system] = (counts[r.system] ?? 0) + 1;
+  const reasons: Record<string, number> = {};
+  for (const r of results) if (r.system === "no-page") reasons[r.reason] =(reasons[r.reason] ?? 0) + 1;
   console.log(Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}: ${v}`).join("\n"));
+  console.log(`Why pages failed: ${JSON.stringify(reasons)}`);
   console.log("Written to data/registry-detected.csv");
 }
 
