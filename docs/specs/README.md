@@ -103,7 +103,7 @@ These block S0.1–S0.2. My recommendation comes first in each.
 | Decision | Recommendation | Why |
 |---|---|---|
 | Database | **Decided 2026-12-19: Supabase** (Postgres, free tier). Project `express-jobs`, Mumbai (`ap-south-1`), org Express Jobs. Schema changes live in `supabase/migrations/` and are applied after merge; no GitHub integration for now | Relational data, full-text search is enough for 10k–50k jobs, generous free tiers |
-| Where ingestion runs | **Vercel Schedules calling a route that processes companies in batches**; move to a queue if a run gets too long | Same codebase and deploy; no extra servers |
+| Where ingestion runs | **Decided 2026-12-20: a GitHub Actions schedule** running `npm run ingest` daily at 06:00 IST | The site isn't hosted yet; runs don't depend on hosting, have no 5-minute limit, and are free on a public repo |
 | Search | **Postgres full-text plus the existing `filterJobs` rules** | No search service needed at this size |
 | Job description text | **Store the full text for matching; show a summary plus a link** until the lawyer says otherwise | Copyright risk (Phase 6, risk #2) |
 | Branch | Cut **`stage-0`** from `market-research` | Keeps research and build history separate |

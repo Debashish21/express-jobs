@@ -34,10 +34,6 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 
 ## In progress
 
-- S0.2 Storage and daily scheduler · milestone: A · size: M · features: M1, M2 · owner: Claude · needs: S0.1, D1
-  - Database live: Supabase project express-jobs (Mumbai), tables created 2026-12-19.
-  - Next: server secret key in .env.local, data access code, daily scheduled run.
-
 ## Blocked
 
 ## Done
@@ -49,3 +45,6 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 - D1 Choose the database: Supabase (Postgres) · milestone: A · owner: You · done: 2026-12-19
 - D2 Create the stage-0 branch from initial-app · milestone: A · owner: Claude · needs: P1 · done: 2026-12-19
 - S0.1 Data model v2: real jobs with provenance · milestone: A · size: S · features: M3, M5 · owner: Claude · needs: D2 · done: 2026-12-19
+- S0.2 Storage and daily scheduler · milestone: A · size: M · features: M1, M2 · owner: Claude · needs: S0.1, D1 · done: 2026-12-20
+  - Database live (Supabase, Mumbai). Run logic, Supabase store and daily GitHub Actions schedule built and smoke-tested on the live database.
+  - The 100-company proof happens once S0.3 and S0.4 add companies and connectors.
