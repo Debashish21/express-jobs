@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Express Jobs · Plan board</title>
+<style>
+  :root {
+    --ink: #0F3D3E; --ink-2: #5F7178; --accent: #E89B2D; --mid: #2A8C82; --rust: #B5493A;
+    --tint: #E9F1EF; --line: #D5E3E0; --card: #fff; --bg: #F6F9F8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  header { padding: 20px 28px 14px; background: var(--ink); color: #fff; }
+  header h1 { margin: 0 0 4px; font: 600 20px/1.2 Cambria, Georgia, serif; }
+  header p { margin: 0; color: #A8CFC8; font-size: 13px; }
+  .overall { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+  .overall .bar { flex: 0 0 260px; }
+  .bar { height: 6px; border-radius: 3px; background: rgba(168,207,200,.35); overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--accent); }
+  nav { display: flex; gap: 8px; padding: 14px 28px; overflow-x: auto; border-bottom: 1px solid var(--line); background: #fff; }
+  .ms { flex: 0 0 auto; min-width: 150px; max-width: 220px; text-align: left; padding: 8px 12px; border: 1px solid var(--line);
+        border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer; font: inherit; }
+  .ms:hover { border-color: var(--mid); }
+  .ms[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: var(--tint); }
+  .ms b { display: block; font-size: 13px; }
+  .ms small { display: block; color: var(--ink-2); font-size: 12px; margin: 2px 0 6px; }
+  .ms .bar { background: var(--tint); }
+  .ms .bar > i { background: var(--mid); }
+  .goal { padding: 10px 28px 0; color: var(--ink-2); font-size: 13px; min-height: 28px; }
+  main { display: grid; grid-template-columns: repeat(4, minmax(240px, 1fr)); gap: 16px; padding: 12px 28px 32px; align-items: start; }
+  @media (max-width: 1000px) { main { grid-template-columns: repeat(2, minmax(240px, 1fr)); } }
+  @media (max-width: 560px) { main { grid-template-columns: 1fr; } }
+  .col h2 { display: flex; justify-content: space-between; margin: 0 0 10px; font-size: 12px; letter-spacing: .06em;
+            text-transform: uppercase; color: var(--ink-2); }
+  .col h2 span { font-weight: 500; }
+  .col[data-col="In progress"] h2 { color: var(--accent); }
+  .col[data-col="Blocked"] h2 { color: var(--rust); }
+  .col[data-col="Done"] h2 { color: var(--mid); }
+  .cards { display: grid; gap: 8px; }
+  .empty { padding: 14px; border: 1px dashed var(--line); border-radius: 8px; color: var(--ink-2); font-size: 12px; text-align: center; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .card[data-status="In progress"] { border-left: 3px solid var(--accent); }
+  .card[data-status="Blocked"] { border-left: 3px solid var(--rust); }
+  .card[data-status="Done"] { opacity: .75; }
+  .top { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+  .id { font: 600 11px/1 ui-monospace, Menlo, monospace; padding: 3px 6px; border-radius: 4px; background: var(--tint); color: var(--ink); }
+  .chip { font-size: 11px; padding: 2px 6px; border-radius: 10px; border: 1px solid var(--line); color: var(--ink-2); }
+  .chip.you { border-color: var(--accent); color: #9A5F10; background: #FDF3E4; }
+  .title { font-weight: 600; margin: 2px 0 4px; }
+  .meta { color: var(--ink-2); font-size: 12px; }
+  .wait { margin-top: 6px; font-size: 12px; color: var(--rust); }
+  .ready { margin-top: 6px; font-size: 12px; color: var(--mid); }
+  .notes { margin: 6px 0 0; padding-left: 16px; color: var(--ink-2); font-size: 12px; }
+  select { margin-top: 8px; width: 100%; font: inherit; font-size: 12px; padding: 4px 6px; border: 1px solid var(--line);
+           border-radius: 6px; background: #fff; color: var(--ink); }
+  .err { position: fixed; bottom: 16px; right: 16px; background: var(--rust); color: #fff; padding: 10px 14px; border-radius: 8px; display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Plan board</h1>
+  <p>Reads <code>docs/specs/plan.md</code> and refreshes every few seconds. Changes made here are saved back to that file.</p>
+  <div class="overall"><div class="bar"><i id="overallBar" style="width:0"></i></div><span id="overallText"></span></div>
+</header>
+<nav id="milestones" aria-label="Filter by milestone"></nav>
+<div class="goal" id="goal"></div>
+<main id="board"></main>
+<div class="err" id="err" role="alert"></div>
+<script>
+  const COLUMNS = ["To do", "In progress", "Blocked", "Done"];
+  let plan = null, lastJson = "", filter = null;
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const list = (s) => (s || "").split(",").map((x) => x.trim()).filter((x) => x && x !== "—");
+
+  function showError(msg) {
+    const el = document.getElementById("err");
+    el.textContent = msg; el.style.display = "block";
+    setTimeout(() => (el.style.display = "none"), 4000);
+  }
+
+  function render() {
+    document.getElementById("title").textContent = plan.title || "Plan board";
+    const done = plan.items.filter((i) => i.status === "Done").length;
+    document.getElementById("overallBar").style.width = `${plan.items.length ? (done / plan.items.length) * 100 : 0}%`;
+    document.getElementById("overallText").textContent = `${done} of ${plan.items.length} done`;
+
+    const nav = document.getElementById("milestones");
+    const pct = (ms) => { const all = plan.items.filter((i) => i.milestone === ms); return [all.filter((i) => i.status === "Done").length, all.length]; };
+    nav.innerHTML = `<button class="ms" data-ms="" aria-pressed="${!filter}"><b>All</b><small>${done}/${plan.items.length} done</small><div class="bar"><i style="width:${plan.items.length ? done / plan.items.length * 100 : 0}%"></i></div></button>` +
+      plan.milestones.map((m) => { const [d, t] = pct(m.id); return `<button class="ms" data-ms="${esc(m.id)}" aria-pressed="${filter === m.id}">
+        <b>${esc(m.id)} · ${esc(m.name)}</b><small>${d}/${t} done</small><div class="bar"><i style="width:${t ? d / t * 100 : 0}%"></i></div></button>`; }).join("");
+    const active = plan.milestones.find((m) => m.id === filter);
+    document.getElementById("goal").textContent = active ? `Goal: ${active.goal || ""}` : "";
+
+    const status = Object.fromEntries(plan.items.map((i) => [i.id, i.status]));
+    const shown = plan.items.filter((i) => !filter || i.milestone === filter);
+    document.getElementById("board").innerHTML = COLUMNS.map((col) => {
+      const cards = shown.filter((i) => i.status === col);
+      return `<section class="col" data-col="${col}"><h2>${col} <span>${cards.length}</span></h2><div class="cards">${
+        cards.length ? cards.map((i) => card(i, status)).join("") : `<div class="empty">Nothing here</div>`}</div></section>`;
+    }).join("");
+  }
+
+  function card(i, status) {
+    const needs = list(i.needs);
+    const waiting = needs.filter((n) => status[n] && status[n] !== "Done");
+    const meta = [i.milestone && `Milestone ${i.milestone}`, i.features && `Features ${i.features}`, i.done && `Done ${i.done}`].filter(Boolean).join(" · ");
+    let dep = "";
+    if (i.status === "To do" || i.status === "Blocked") {
+      dep = waiting.length ? `<div class="wait">Waiting on ${waiting.map(esc).join(", ")}</div>` : needs.length ? `<div class="ready">Ready to start</div>` : "";
+    }
+    return `<article class="card" data-status="${esc(i.status)}">
+      <div class="top"><span class="id">${esc(i.id)}</span>${i.size ? `<span class="chip">Size ${esc(i.size)}</span>` : ""}${
+        i.owner ? `<span class="chip ${i.owner.toLowerCase() === "you" ? "you" : ""}">${esc(i.owner)}</span>` : ""}</div>
+      <div class="title">${esc(i.title)}</div>
+      ${meta ? `<div class="meta">${esc(meta)}</div>` : ""}
+      ${dep}
+      ${i.notes.length ? `<ul class="notes">${i.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
+      <select data-id="${esc(i.id)}" aria-label="Move ${esc(i.id)}">${COLUMNS.map((c) => `<option${c === i.status ? " selected" : ""}>${c}</option>`).join("")}</select>
+    </article>`;
+  }
+
+  async function load() {
+    try {
+      const res = await fetch("/api/plan");
+      const json = await res.text();
+      if (!res.ok) throw new Error(JSON.parse(json).error);
+      if (json !== lastJson) { lastJson = json; plan = JSON.parse(json); render(); }
+    } catch (e) { showError(`Couldn't read the plan: ${e.message}`); }
+  }
+
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest(".ms");
+    if (b) { filter = b.dataset.ms || null; render(); }
+  });
+  document.addEventListener("change", async (e) => {
+    if (!e.target.matches("select[data-id]")) return;
+    const res = await fetch("/api/move", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: e.target.dataset.id, to: e.target.value }) });
+    const json = await res.text();
+    if (!res.ok) { showError(JSON.parse(json).error); return load(); }
+    lastJson = json; plan = JSON.parse(json); render();
+  });
+
+  load();
+  setInterval(load, 3000);
+</script>
+</body>
+</html>
