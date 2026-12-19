@@ -11,7 +11,10 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "plan": "node scripts/plan-board.mjs",
-    "ingest": "tsx --use-system-ca --env-file-if-exists=.env.local scripts/ingest.ts"
+    "ingest": "tsx --use-system-ca --env-file-if-exists=.env.local scripts/ingest.ts",
+    "registry:verify": "tsx --use-system-ca scripts/registry/verify.ts",
+    "registry:sync": "tsx --use-system-ca --env-file-if-exists=.env.local scripts/registry/sync.ts",
+    "registry:detect": "tsx --use-system-ca scripts/registry/detect.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.1",
