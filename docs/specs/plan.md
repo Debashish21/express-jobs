@@ -20,6 +20,9 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 - S0.4 Connectors wave 1: Greenhouse, Lever, Ashby · milestone: B · size: M · features: M1 · owner: Claude · needs: S0.1, S0.2, S0.3
 - S0.5 Normaliser: track, experience, city, work mode · milestone: B · size: M · features: M3 · owner: Claude · needs: S0.4
 - S0.8 Site on real data: search, filters, job page, trust badge · milestone: B · size: M · features: M4, M6, M8 · owner: Claude · needs: S0.5, S0.6
+- S0.8b Freshness ladder and Fresh stamp · milestone: C · size: S · features: M2, M8 · owner: Claude · needs: S0.6, S0.8
+  - Fresh (0–7 days and live today) gets the stamp; Active 8–45; Open a while 46–90; Long-running 90+. No stamp for reposts. Never "Verified".
+  - Concepts: https://claude.ai/artifact/N1etPTWu3TFAZ6B4SHfY81 Decided 2026-12-20: concept A, the rubber stamp, wording "FRESH" · "Posted N days ago • Live today"; small "FRESH · Nd" pill in lists.
 - S0.6 Liveness and freshness · milestone: C · size: S · features: M2 · owner: Claude · needs: S0.4
 - S0.7 Deduplication · milestone: C · size: S · features: M3 · owner: Claude · needs: S0.5
 - S0.12 Quality report (internal page) · milestone: C · size: S · owner: Claude · needs: S0.6, S0.7
@@ -34,8 +37,8 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 
 - S0.3 Company registry: first 100 companies · milestone: A · size: M · features: M1 · owner: Claude
   - 60 companies with 1,976 India jobs verified and synced to Supabase (27 Greenhouse, 18 SmartRecruiters, 8 Lever, 7 Ashby).
-  - Name guessing finds about 1 in 6; careers pages mostly block bots. Need a better discovery source to reach 100.
-  - Found for wave 2: Keka (Zluri, Signzy, Teachmint), Zoho Recruit (Skyroot). Darwinbox: 6 (parked).
+  - Name guessing finds about 1 in 6. Careers-page check (fixed to 8 at a time) finds the rest: Razorpay on Greenhouse under a long board name; 7 on Keka, 3 on Zoho Recruit for wave 2; Darwinbox 14 (parked), Workday 12 (waiting on legal).
+  - Next: add Razorpay and other finds, grow candidates from public startup and GCC lists.
 
 ## Blocked
 
