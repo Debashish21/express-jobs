@@ -15,8 +15,6 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 
 ## To do
 
-- S0.3 Company registry: first 100 companies · milestone: A · size: M · features: M1 · owner: Claude
-  - Grows to 400+ in Milestone D. Measures the coverage risk.
 - S0.13 Legal basics and lawyer review · milestone: A · features: M9 · owner: You
   - Longest lead time. Blocks the beta.
 - S0.4 Connectors wave 1: Greenhouse, Lever, Ashby · milestone: B · size: M · features: M1 · owner: Claude · needs: S0.1, S0.2, S0.3
@@ -33,6 +31,11 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 - E1 Remove the 60 sample jobs · milestone: E · size: S · owner: Claude · needs: S0.8, S0.10
 
 ## In progress
+
+- S0.3 Company registry: first 100 companies · milestone: A · size: M · features: M1 · owner: Claude
+  - 60 companies with 1,976 India jobs verified and synced to Supabase (27 Greenhouse, 18 SmartRecruiters, 8 Lever, 7 Ashby).
+  - Name guessing finds about 1 in 6; careers pages mostly block bots. Need a better discovery source to reach 100.
+  - Found for wave 2: Keka (Zluri, Signzy, Teachmint), Zoho Recruit (Skyroot). Darwinbox: 6 (parked).
 
 ## Blocked
 
