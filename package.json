@@ -14,7 +14,8 @@
     "ingest": "tsx --use-system-ca --env-file-if-exists=.env.local scripts/ingest.ts",
     "registry:verify": "tsx --use-system-ca scripts/registry/verify.ts",
     "registry:sync": "tsx --use-system-ca --env-file-if-exists=.env.local scripts/registry/sync.ts",
-    "registry:detect": "tsx --use-system-ca scripts/registry/detect.ts"
+    "registry:detect": "tsx --use-system-ca scripts/registry/detect.ts",
+    "connectors:check": "tsx --use-system-ca scripts/check-connectors.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.1",

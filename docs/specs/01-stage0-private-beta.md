@@ -80,8 +80,8 @@ Today's `JobListing` (`src/types/portal.ts`) requires `ctcMinLpa`, `ctcMaxLpa`, 
 ### S0.4 Connectors, wave 1 — M1
 
 - One connector per system with the same interface: `fetchBoard(company) → RawJob[]`.
-- Greenhouse, Lever and Ashby public job-board APIs (read-only, no keys).
-- Keep India jobs only (location rules incl. "Remote – India"; global remote kept only if India is listed).
+- Greenhouse, Lever, Ashby and SmartRecruiters public job-board APIs (read-only, no keys). SmartRecruiters moved up from wave 2 because it carries Bosch and Swiggy, about 40% of the registry's India jobs. Its list has no descriptions, so each posting costs one more request, spaced 1 per second.
+- Connectors return every job as written plus the location, country and work-mode fields the source has. The normaliser (S0.5) keeps India jobs only (location rules incl. "Remote – India"; global remote kept only if India is listed). SmartRecruiters is already filtered to India by the API.
 - Contract tests with saved sample responses per system, so changes in their format are caught.
 
 **Done when:** each connector passes its contract tests and a live run returns jobs for ≥10 real companies each.
@@ -135,7 +135,7 @@ Today's `JobListing` (`src/types/portal.ts`) requires `ctcMinLpa`, `ctcMaxLpa`, 
 
 ### S0.10 Connectors, wave 2 — M1
 
-- SmartRecruiters, Keka (embedjobs), Zoho Recruit (embedded JSON or RSS), careers pages with schema.org `JobPosting`.
+- Keka (embedjobs), Zoho Recruit (embedded JSON or RSS), careers pages with schema.org `JobPosting`.
 - Same interface and contract tests as S0.4.
 - **Not** Darwinbox or Workday (parked / waiting on legal).
 
