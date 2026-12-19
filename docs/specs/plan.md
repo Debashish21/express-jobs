@@ -1,0 +1,49 @@
+# Express Jobs: Stage 0 plan
+
+The board view of `README.md` and `01-stage0-private-beta.md`. Run `npm run plan` and open http://localhost:4321.
+
+Each card is one line: `- ID Title · key: value · key: value`. Move a card by moving its line to another column heading, or with the menu on the board. Indented `  - ` lines under a card are notes.
+
+## Milestones
+
+- Prep: Research and planning · goal: Research closed, specs approved, PR merged
+- A: Foundations · goal: Data model, database, daily run, first 100 companies
+- B: First real jobs · goal: ~2,000 real Greenhouse, Lever and Ashby jobs searchable
+- C: Trustworthy · goal: Every job checked within 24 h; dead links and duplicates measured
+- D: Breadth · goal: ≥10,000 jobs from ≥400 companies; salary and notice labelled
+- E: Beta ready · goal: Sample data removed, lawyer sign-off, 50–100 beta users invited
+
+## To do
+
+- D1 Choose the database (Supabase or Neon, Postgres) · milestone: A · owner: You
+- D2 Create the stage-0 branch from initial-app · milestone: A · owner: Claude · needs: P1
+- S0.1 Data model v2: real jobs with provenance · milestone: A · size: S · features: M3, M5 · owner: Claude · needs: D2
+- S0.2 Storage and daily scheduler · milestone: A · size: M · features: M1, M2 · owner: Claude · needs: S0.1, D1
+- S0.3 Company registry: first 100 companies · milestone: A · size: M · features: M1 · owner: Claude
+  - Grows to 400+ in Milestone D. Measures the coverage risk.
+- S0.13 Legal basics and lawyer review · milestone: A · features: M9 · owner: You
+  - Longest lead time. Blocks the beta.
+- S0.4 Connectors wave 1: Greenhouse, Lever, Ashby · milestone: B · size: M · features: M1 · owner: Claude · needs: S0.1, S0.2, S0.3
+- S0.5 Normaliser: track, experience, city, work mode · milestone: B · size: M · features: M3 · owner: Claude · needs: S0.4
+- S0.8 Site on real data: search, filters, job page, trust badge · milestone: B · size: M · features: M4, M6, M8 · owner: Claude · needs: S0.5, S0.6
+- S0.6 Liveness and freshness · milestone: C · size: S · features: M2 · owner: Claude · needs: S0.4
+- S0.7 Deduplication · milestone: C · size: S · features: M3 · owner: Claude · needs: S0.5
+- S0.12 Quality report (internal page) · milestone: C · size: S · owner: Claude · needs: S0.6, S0.7
+- S0.10 Connectors wave 2: SmartRecruiters, Keka, Zoho, careers pages · milestone: D · size: L · features: M1 · owner: Claude · needs: S0.4
+- S0.9 Salary and notice extraction with labels · milestone: D · size: M · features: M5 · owner: Claude · needs: S0.5
+- S0.3b Company registry to 400+ · milestone: D · size: M · features: M1 · owner: Claude · needs: S0.3
+- S0.11 Fit check and MCP on real listings · milestone: E · size: S · features: M7 · owner: Claude · needs: S0.8
+- S0.14 Beta programme: invites, feedback, trust survey · milestone: E · size: S · owner: You · needs: S0.8
+- E1 Remove the 60 sample jobs · milestone: E · size: S · owner: Claude · needs: S0.8, S0.10
+
+## In progress
+
+- P1 Review and merge the market-research PR · milestone: Prep · owner: You
+
+## Blocked
+
+## Done
+
+- R1 Market research, phases 1–6 · milestone: Prep · owner: Claude · done: 2026-12-19
+- R2 Market research presentation · milestone: Prep · owner: Claude · done: 2026-12-19
+- R3 Specs roadmap and Stage 0 PRD · milestone: Prep · owner: Claude · done: 2026-12-19
