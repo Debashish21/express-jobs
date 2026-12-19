@@ -15,7 +15,6 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 
 ## To do
 
-- S0.2 Storage and daily scheduler · milestone: A · size: M · features: M1, M2 · owner: Claude · needs: S0.1, D1
 - S0.3 Company registry: first 100 companies · milestone: A · size: M · features: M1 · owner: Claude
   - Grows to 400+ in Milestone D. Measures the coverage risk.
 - S0.13 Legal basics and lawyer review · milestone: A · features: M9 · owner: You
@@ -34,6 +33,10 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 - E1 Remove the 60 sample jobs · milestone: E · size: S · owner: Claude · needs: S0.8, S0.10
 
 ## In progress
+
+- S0.2 Storage and daily scheduler · milestone: A · size: M · features: M1, M2 · owner: Claude · needs: S0.1, D1
+  - Database live: Supabase project express-jobs (Mumbai), tables created 2026-12-19.
+  - Next: server secret key in .env.local, data access code, daily scheduled run.
 
 ## Blocked
 
