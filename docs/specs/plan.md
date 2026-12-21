@@ -39,7 +39,7 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 - S0.4 Connectors wave 1: Greenhouse, Lever, Ashby, SmartRecruiters · milestone: B · size: M · features: M1 · owner: Claude · needs: S0.1, S0.2, S0.3
   - All four built with contract tests on saved real responses (20 tests). Live check: `npm run connectors:check`.
   - Live run 2026-12-20: 60/60 boards read, 7,522 jobs, 1,976 in India (matches the registry for every company), 100% with description and date. SmartRecruiters takes ~15 min a day at 1 request per second.
-  - Open: only 8 Lever and 7 Ashby companies so far, short of 10 each; closes when S0.3 adds companies. The S0.5 normaliser has landed; the daily ingest can run once stage-0 is merged and migrations 20261221000000 and 20261222000000 are applied.
+  - Open: only 8 Lever and 7 Ashby companies so far, short of 10 each; closes when S0.3 adds companies. Merged to initial-app on 2026-12-22 (PR #2) with all migrations applied; the daily ingest now runs at 06:00 IST.
 - S0.3 Company registry: first 100 companies · milestone: A · size: M · features: M1 · owner: Claude
   - 60 companies with 1,976 India jobs verified and synced to Supabase (27 Greenhouse, 18 SmartRecruiters, 8 Lever, 7 Ashby).
   - Name guessing finds about 1 in 6. Careers-page check (fixed to 8 at a time) finds the rest: Razorpay on Greenhouse under a long board name; 7 on Keka, 3 on Zoho Recruit for wave 2; Darwinbox 14 (parked), Workday 12 (waiting on legal).
@@ -51,7 +51,7 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 
 - S0.5 Normaliser: track, experience, city, work mode · milestone: B · size: M · features: M3 · owner: Claude · needs: S0.4 · done: 2026-12-22
   - Rules plus a Gemini free-tier step for the ~16% of jobs the rules guess at (waiting for AI, retried each run). Experience 96–100%. Track on three honest sets: rules + AI ~86% (85 / 87.5 / 86%); target lowered to 85% on 2026-12-22.
-  - Apply migrations 20261221000000 and 20261222000000 after merge. Score changes with `npm run tracks:eval`.
+  - Merged in PR #2; migrations 20261221000000 and 20261222000000 applied 2026-12-22. Score changes with `npm run tracks:eval`.
 - R1 Market research, phases 1–6 · milestone: Prep · owner: Claude · done: 2026-12-19
 - R2 Market research presentation · milestone: Prep · owner: Claude · done: 2026-12-19
 - R3 Specs roadmap and Stage 0 PRD · milestone: Prep · owner: Claude · done: 2026-12-19
