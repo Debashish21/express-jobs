@@ -94,6 +94,8 @@ Today's `JobListing` (`src/types/portal.ts`) requires `ctcMinLpa`, `ctcMaxLpa`, 
 
 **Done when:** on a hand-labelled sample of 200 jobs, track is right ≥90% and experience band ≥80%.
 
+**Status 2026-12-21:** rules built (`src/lib/ingest/normalise/`). Experience passes: 96–100% on every labelled set, including jobs never seen while tuning. Track does not yet pass honestly: 97% on the 200-job tuning sample, but 82% and 78% on two fresh holdouts (50 and 60 jobs) before their misses were fixed. Rules leave only 3% unclassified, under the 15% AI-classifier trigger, so the open question is accuracy, not coverage. Experience is never guessed: 11% of real jobs are "Experience not stated". Unclassified jobs go to an `other` track that is searchable but not listed as a track.
+
 ### S0.6 Liveness and freshness — M2
 
 - Board-feed sources: a job missing from today's successful pull is marked `closed` with `lastSeenAt`.

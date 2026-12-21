@@ -167,8 +167,25 @@ export const CATEGORIES: CategoryDefinition[] = [
   },
 ];
 
+/**
+ * Real jobs outside the six tracks (hardware, plant, legal…). Kept searchable and counted, but not
+ * listed as a track in navigation (CATEGORIES stays the six we market).
+ */
+export const OTHER_CATEGORY: CategoryDefinition = {
+  slug: "other",
+  code: "OTH",
+  name: "Other roles",
+  shortName: "Other",
+  tagline: "Hardware, manufacturing, legal and other roles outside our six tracks.",
+  description:
+    "Roles at the companies we track that fall outside our six career tracks, such as hardware and electronics engineering, plant and manufacturing, and legal.",
+  subRoles: ["Hardware & Electronics", "Manufacturing & Quality", "Legal", "Other"],
+  topSkills: [],
+  typicalCtcLabel: "Varies",
+};
+
 export const CATEGORY_MAP: Record<CategorySlug, CategoryDefinition> =
-  CATEGORIES.reduce(
+  [...CATEGORIES, OTHER_CATEGORY].reduce(
     (acc, category) => {
       acc[category.slug] = category;
       return acc;

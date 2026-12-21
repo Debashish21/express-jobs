@@ -277,7 +277,11 @@ export function computeHubMetrics(jobs: JobListing[]): HubMetrics[] {
 }
 
 function jdFactsLine(job: JobListing): string {
-  const parts = [`Experience: ${job.minYears}–${job.maxYears} years`];
+  // Only facts the listing states: no experience line when it gives none.
+  const parts: string[] = [];
+  if (job.minYears !== null) {
+    parts.push(job.maxYears === null ? `Experience: ${job.minYears}+ years` : `Experience: ${job.minYears}–${job.maxYears} years`);
+  }
   if (job.salary) {
     const structure = job.salary.structure ? ` (${job.salary.structure})` : "";
     parts.push(`CTC: ₹${job.salary.minLpa}–${job.salary.maxLpa} LPA${structure}`);

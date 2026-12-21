@@ -17,7 +17,6 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 
 - S0.13 Legal basics and lawyer review · milestone: A · features: M9 · owner: You
   - Longest lead time. Blocks the beta.
-- S0.5 Normaliser: track, experience, city, work mode · milestone: B · size: M · features: M3 · owner: Claude · needs: S0.4
 - S0.8 Site on real data: search, filters, job page, trust badge · milestone: B · size: M · features: M4, M6, M8 · owner: Claude · needs: S0.5, S0.6
 - S0.8b Freshness ladder and Fresh stamp · milestone: C · size: S · features: M2, M8 · owner: Claude · needs: S0.6, S0.8
   - Fresh (0–7 days and live today) gets the stamp; Active 8–45; Open a while 46–90; Long-running 90+. No stamp for reposts. Never "Verified".
@@ -34,6 +33,11 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 
 ## In progress
 
+- S0.5 Normaliser: track, experience, city, work mode · milestone: B · size: M · features: M3 · owner: Claude · needs: S0.4
+  - Rules built for India filter, track and sub-role, experience, city (28 cities with tiers), work mode, summary, requirements and skills. 310 real jobs hand-labelled in tests/fixtures/normalise.
+  - Experience passes (96–100%, also on unseen jobs). Track: 97% on the tuning sample but ~80% on unseen holdouts, below the 90% bar. Misses: Bosch internal titles and ambiguous roles.
+  - Today's 1,990 India jobs: 12% Other (3% unclassified), 11% experience not stated, only 7% fresher or 0–2 years.
+  - Waiting on: decision on an AI track classifier; apply migration 20261221000000 after merge.
 - S0.4 Connectors wave 1: Greenhouse, Lever, Ashby, SmartRecruiters · milestone: B · size: M · features: M1 · owner: Claude · needs: S0.1, S0.2, S0.3
   - All four built with contract tests on saved real responses (20 tests). Live check: `npm run connectors:check`.
   - Live run 2026-12-20: 60/60 boards read, 7,522 jobs, 1,976 in India (matches the registry for every company), 100% with description and date. SmartRecruiters takes ~15 min a day at 1 request per second.

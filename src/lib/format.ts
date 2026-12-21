@@ -35,9 +35,14 @@ export function formatPostedAgo(daysAgo: number): string {
   return `${weeks}w ago`;
 }
 
-export function formatExperienceRange(minYears: number, maxYears: number): string {
+export const EXPERIENCE_NOT_STATED = "Experience not stated";
+
+/** "3–5 yrs", "5+ yrs", "0–1 yr (Fresher)"; never guesses when the listing doesn't say. */
+export function formatExperienceRange(minYears: number | null, maxYears: number | null): string {
+  if (minYears === null) return EXPERIENCE_NOT_STATED;
+  if (maxYears === null) return `${minYears}+ yrs`;
   if (minYears === 0 && maxYears <= 1) return "0–1 yr (Fresher)";
-  if (minYears === 0) return `0–${maxYears} yrs`;
+  if (minYears === maxYears) return `${minYears} yrs`;
   return `${minYears}–${maxYears} yrs`;
 }
 

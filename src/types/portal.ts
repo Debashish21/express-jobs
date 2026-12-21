@@ -4,7 +4,9 @@ export type CategorySlug =
   | "product-design"
   | "marketing-sales-growth"
   | "consulting-ops-hr"
-  | "finance-banking";
+  | "finance-banking"
+  /** Real jobs outside our six tracks (hardware, plant, legal…). Searchable, but not a track of its own. */
+  | "other";
 
 export type WorkMode = "On-site" | "Hybrid" | "Remote";
 
@@ -26,6 +28,7 @@ export type NoticePeriodPolicy =
   | "Up to 30 days"
   | "60–90 days accepted";
 
+/** Metros, then the main tier-2 hiring cities; see INDIA_CITY_DIRECTORY for tiers and other names. */
 export type IndiaCity =
   | "Bengaluru"
   | "Hyderabad"
@@ -34,7 +37,29 @@ export type IndiaCity =
   | "Pune"
   | "Chennai"
   | "Noida"
+  | "Kolkata"
+  | "Ahmedabad"
+  | "Jaipur"
+  | "Kochi"
+  | "Thiruvananthapuram"
+  | "Coimbatore"
+  | "Indore"
+  | "Chandigarh"
+  | "Bhubaneswar"
+  | "Nagpur"
+  | "Lucknow"
+  | "Vadodara"
+  | "Mysuru"
+  | "Visakhapatnam"
+  | "Nashik"
+  | "Goa"
+  | "Mangaluru"
+  | "Surat"
+  | "Hosur"
+  | "Other cities"
   | "Remote (India)";
+
+export type CityTier = "metro" | "tier-2" | "tier-3" | "other" | "remote";
 
 export interface CategoryDefinition {
   slug: CategorySlug;
@@ -101,9 +126,11 @@ export interface JobListing {
   subRole: string;
   city: IndiaCity;
   workMode: WorkMode;
-  experienceBand: ExperienceBand;
-  minYears: number;
-  maxYears: number;
+  /** Null = the listing states no years and the title gives no clear level. Never guessed. */
+  experienceBand: ExperienceBand | null;
+  minYears: number | null;
+  /** Null when open-ended ("5+ years") or not stated. */
+  maxYears: number | null;
   /** Null = the listing doesn't state it. Never guessed. */
   salary: SalaryInfo | null;
   notice: NoticeInfo | null;

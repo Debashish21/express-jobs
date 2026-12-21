@@ -118,7 +118,7 @@ interface Fact {
 export function jobFacts(job: JobListing): Fact[] {
   const experience = formatExperienceRange(job.minYears, job.maxYears);
   const experienceSub =
-    job.minYears === 0 && job.maxYears > 1 ? "Open to freshers" : undefined;
+    job.minYears === 0 && job.maxYears !== null && job.maxYears > 1 ? "Open to freshers" : undefined;
   return [
     {
       label: "Salary (CTC)",

@@ -5,6 +5,7 @@ import { SAMPLE_RESUME_TEXT } from "@/data/ats-taxonomy";
 import { buildJobJdText, filterJobs } from "@/lib/job-filters";
 import { runAtsScan } from "@/lib/ats-engine";
 import { buildInterviewPrep } from "@/lib/interview-prep";
+import { formatExperienceRange } from "@/lib/format";
 import { SectionHeading } from "@/components/home/SectionHeading";
 import { McpEndpoint } from "@/components/mcp/McpConnect";
 import { WorksWith } from "@/components/mcp/AppLogo";
@@ -39,7 +40,9 @@ const EXAMPLES: AskAiExample[] = [
       title: j.title,
       company: j.company,
       salary: j.salary,
-      detail: j.notice ? `${j.experienceBand} · notice: ${j.notice.policy.toLowerCase()}` : j.experienceBand,
+      detail: [formatExperienceRange(j.minYears, j.maxYears), j.notice && `notice: ${j.notice.policy.toLowerCase()}`]
+        .filter(Boolean)
+        .join(" · "),
       href: `/jobs/${j.category}/${j.slug}`,
     })),
   },
