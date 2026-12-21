@@ -16,7 +16,7 @@ interface Labelled {
   raw: { company: string; title: string; departments?: string[]; description: string };
 }
 
-const SETS = ["fresh-60", "holdout-60", "holdout-50", "labelled-200"];
+const SETS = ["fresh-80", "fresh-60", "holdout-60", "holdout-50", "labelled-200"];
 const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1];
 
 async function main() {
@@ -41,18 +41,19 @@ async function main() {
       text: jobText(splitSections(j.raw.description)),
     }));
 
-    // One AI pass over every job serves both AI modes.
+    // One AI pass serves both AI modes; without "all", only the jobs the rules guess at are sent.
     let ai = new Map<string, { category: CategorySlug }>();
     if (wantsAi) {
       const started = Date.now();
-      const result = await classifyTracks(inputs, {
+      const toSend = modes.includes("all") ? inputs : inputs.filter((_, i) => needsAi(rules[i].rule));
+      const result = await classifyTracks(toSend, {
         apiKey: apiKey!, model, log: (l) => console.log(l),
         batchSize: Number(arg("batch")) || undefined,
         minGapMs: Number(arg("gap")) || undefined,
         timeoutMs: Number(arg("timeout")) || undefined,
       });
       ai = result.answers;
-      console.log(`${set}: ${result.requests} requests, ${ai.size}/${jobs.length} answered, ${Math.round((Date.now() - started) / 1000)}s${result.stopped ? `, stopped: ${result.stopped}` : ""}`);
+      console.log(`${set}: ${result.requests} requests, ${ai.size}/${toSend.length} answered, ${Math.round((Date.now() - started) / 1000)}s${result.stopped ? `, stopped: ${result.stopped}` : ""}`);
     }
 
     for (const mode of modes) {

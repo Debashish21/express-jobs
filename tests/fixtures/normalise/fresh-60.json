@@ -1,5 +1,5 @@
 {
- "about": "60 India jobs from the 2026-12-21 snapshot that are in none of the other sets (seeded shuffle 20261222), track-labelled on 2026-12-22 with the labelling guide in labelled-200, before any rule or prompt was scored on them. Track only (no experience labels). This is the honest test for the AI track step. #56 (VnV Strategist) is a second posting of a job already labelled 'other' in an earlier set and keeps that label.",
+ "about": "60 India jobs from the 2026-12-21 snapshot that are in none of the other sets (seeded shuffle 20261222), track-labelled on 2026-12-22 with the labelling guide in labelled-200, before any rule or prompt was scored on them. Track only (no experience labels). This is the honest test for the AI track step. #56 (VnV Strategist) is a second posting of a job already labelled 'other' in an earlier set and keeps that label. Corrected after the first scoring run because it broke the written guide (project managers are consulting/ops) and three near-identical Bosch titles in labelled-200 (SPJM -SW/CAL, SPjM -Sub Project manager, ECU PjM) are labelled that way: #40 (SPJM/ ECUPJM) software → consulting-ops-hr. No other label was changed. The rules were then fixed using this set's misses, so from 2026-12-22 it is a tuning set too; fresh-80 is the honest test.",
  "jobs": [
   {
    "label": {
@@ -731,7 +731,7 @@
   },
   {
    "label": {
-    "category": "software-cloud-security"
+    "category": "consulting-ops-hr"
    },
    "raw": {
     "company": "Bosch",

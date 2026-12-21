@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { lever } from "@/lib/ingest/connectors/lever";
-import { experienceOf, normalise, trackOf } from "@/lib/ingest/normalise";
+import { experienceOf, needsAi, normalise, trackOf } from "@/lib/ingest/normalise";
 import { cityOf, workModeOf } from "@/lib/ingest/normalise/place";
 import { htmlToText, sectionItems, splitSections } from "@/lib/ingest/normalise/text";
 import type { CompanyRecord, RawJob } from "@/lib/ingest/types";
@@ -42,12 +42,17 @@ describe("accuracy on hand-labelled real jobs (S0.5 acceptance: track ≥90%, ex
   });
 });
 
-describe("track accuracy on fresh-60, never used for tuning (rules alone)", () => {
-  // The honest rules-only figure on unseen jobs: 50/60 on 2026-12-22. The AI step is scored by npm run tracks:eval.
-  it("track ≥ 0.8", () => {
-    const jobs = labelled("fresh-60");
+describe("track accuracy on the fresh sets (rules alone)", () => {
+  // Honest rules-only scores when each set was first used: fresh-60 50/60 and fresh-80 68/80 (2026-12-22).
+  // Both were then used to fix rules, so these floors guard against regressions, nothing more.
+  // The AI step is scored by npm run tracks:eval.
+  it.each([
+    ["fresh-60", 0.95],
+    ["fresh-80", 0.9],
+  ])("%s: track ≥ %d", (name, min) => {
+    const jobs = labelled(name);
     const right = jobs.filter((j) => trackOf(j.raw.title, j.raw.departments).category === j.label.category).length;
-    expect(right / jobs.length).toBeGreaterThanOrEqual(0.8);
+    expect(right / jobs.length).toBeGreaterThanOrEqual(min);
   });
 });
 
@@ -107,8 +112,46 @@ describe("track", () => {
     ["Deputy IT Product Owner (SAP O2C)", [], "software-cloud-security", "Software Engineer"],
     ["Lead Hardware Design Engineer", ["Engineering"], "other", "Hardware & Electronics"],
     ["DGM-Legal Contracts", ["Legal"], "other", "Legal"],
+    // A clear sales title beats the product or tech word after it.
+    ["Specialist Account Executive, Data Security", [], "marketing-sales-growth", "Sales & Business Dev"],
+    ["Area Sales Manager - Manager - Lending (LRM)", ["Sales/Lending"], "marketing-sales-growth", "Sales & Business Dev"],
+    // HR titles beat "partner"; quality titles beat "sales".
+    ["Human Resource Business Partner _ Employee Relations", ["Human Resources"], "consulting-ops-hr", "HR / Talent Acquisition"],
+    ["Intern - People Partner", [], "consulting-ops-hr", "HR / Talent Acquisition"],
+    ["IN_RBIN_Deputy Manager_Sales Quality Warranty", ["Engineering"], "other", "Manufacturing & Quality"],
+    ["Senior Copywriter", [], "marketing-sales-growth", "SEO & Content Strategy"],
+    ["Senior Engineer - Data Modelling and Data Backend", ["Engineering"], "ai-ml-data", "Data Analyst"],
+    ["Executive - SLP & Security", ["Supply Chain"], "consulting-ops-hr", "Supply Chain & Ops"],
+    // "Security" alone is still software; physical security is field operations.
+    ["Security Test Specialist", ["Engineering"], "software-cloud-security", "Cybersecurity Analyst"],
+    // Business systems are IT work; controls and controlling are finance.
+    ["Solutions Manager II, Finance Systems", ["Information Technology"], "software-cloud-security", "Software Engineer"],
+    ["HRIT_SME_Ban", ["Other"], "software-cloud-security", "Software Engineer"],
+    ["Internal Controls Senior Specialist for Global Foreign Trade - Import Operations", ["Supply Chain"], "finance-banking", "Financial Analyst"],
+    ["IN_RBAI_Business Analyst - Product Controlling_IN", ["Accounting/Auditing"], "finance-banking", "Financial Analyst"],
   ])("%s → %s", (title, departments, category, subRole) => {
     expect(trackOf(title, departments)).toMatchObject({ category, subRole });
+  });
+
+  it("pre-sales is software, but left to the AI step (it depends on the industry)", () => {
+    expect(trackOf("Senior Sales Engineer", ["Sales Engineering"])).toMatchObject({ category: "software-cloud-security", rule: "presales" });
+    expect(trackOf("Pre-Sales Manager")).toMatchObject({ rule: "presales" });
+    expect(needsAi("presales")).toBe(true);
+  });
+
+  it("reads a customer service department as service, not tech support", () => {
+    expect(trackOf("CST - Associate - Email CST", ["Operations & Support/Customer Service Team (CST)"])).toMatchObject({ category: "consulting-ops-hr", rule: "dept-customer-service" });
+  });
+
+  it("an engineering department lets an engineering title decide (not the plant rule)", () => {
+    expect(trackOf("Director of Engineering, Agentic Connectors", ["Engineering/General Engineering"]).category).toBe("software-cloud-security");
+    expect(trackOf("Engineering Manager", ["Engineering/Backend"]).category).toBe("software-cloud-security");
+    expect(trackOf("Shift Lead", ["Manufacturing Engineering"]).category).toBe("other");
+  });
+
+  it("a Design Engineer is mechanical or electronics design unless the department says product", () => {
+    expect(trackOf("Senior Design Engineer - ECU Mechanics", ["Engineering"])).toMatchObject({ category: "other", rule: "design-engineer" });
+    expect(trackOf("Lead Design Engineer", ["Product/Design"]).category).toBe("product-design");
   });
 
   it("falls back to the department when the title says nothing", () => {

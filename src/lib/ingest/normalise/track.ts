@@ -11,21 +11,32 @@ type Rule = [name: string, category: CategorySlug, re: RegExp];
 
 /**
  * Title rules, first match wins. The order matters: program and project managers are operations
- * even on software teams; data science beats "risk"; software words beat "AI"; sales beats finance
- * words ("Finance Content Creator"); plant and hardware words come late so software titles win.
+ * even on software teams; a clear sales title beats the product or tech word after it ("Account
+ * Executive, Data Security", "Area Sales Manager - Lending"); data science beats "risk"; software
+ * words beat "AI"; HR and quality titles beat "partner" and "sales"; sales beats finance words
+ * ("Finance Content Creator"); plant and hardware words come late so software titles win.
  */
 const TITLE_RULES: Rule[] = [
   // Enterprise IT platforms are software work even when the title says "product owner" or "consultant".
-  ["enterprise-it", "software-cloud-security", /\bsap\b|\bs\/4\s*hana\b|\babap\b|\berp\b|\bd365\b|\bdynamics 365\b|\bservicenow\b|\boracle (apps|ebs|fusion|cloud)\b|\bit product owner\b/i],
+  ["enterprise-it", "software-cloud-security", /\bsap\b|\bs\/4\s*hana\b|\babap\b|\berp\b|\bd365\b|\bdynamics 365\b|\bservicenow\b|\boracle (apps|ebs|fusion|cloud)\b|\bit product owner\b|\b(finance|financial|hr|people|sales|business) systems\b|\bepm\b|\bhris\b|\bhrit\b/i],
   ["training", "consulting-ops-hr", /\binstructional design|\btrainer\b|\blearning (&|and) development\b|\bl&d\b/i],
-  ["field-ops", "consulting-ops-hr", /\bfulfil+ment\b|\bfleet\b|\blast[- ]mile\b|\bdark store\b|\bwarehouse\b|\bloss prevention\b|\bsecurity (&|and) investigation/i],
+  ["field-ops", "consulting-ops-hr", /\bfulfil+ment\b|\bfleet\b|\blast[- ]mile\b|\bdark store\b|\bwarehouse\b|\bloss prevention\b|\bslp\b|\bsecurity (&|and) investigation/i],
   ["program-manager", "consulting-ops-hr", /\b(program(me)?|project) manag(er|ement)\b|\bs?p[jg]m\b|\bscrum master\b|\bdelivery (manager|lead|head)\b|\bmanager,? delivery\b|\bstrategy (&|and) operations\b|\bvalue stream\b/i],
   ["product", "product-design", /\bproduct (manager|management|owner|lead|designer|design|builder|analyst|operations)\b|\bdesigner\b|\bux\b|\bui\s*\/\s*ux\b|\buser research|\bux research/i],
+  // A sales job title, wherever the product it sells appears. Pre-sales is technical (software).
+  ["sales-title", "marketing-sales-growth", /\baccount executive\b|\b(area|regional|zonal|city|territory|cluster|inside|field|enterprise|channel) sales\b|(?<!pre[- ]?)\bsales (manager|executive|officer|associate|representative|specialist|director|head|lead)\b|\btele[- ]?sales\b/i],
   ["lending", "finance-banking", /\bcollections?\b|\blending\b|\bunderwrit/i],
-  ["ai-ml", "ai-ml-data", /\bdata scien|\bmachine learning\b|\bml\b|\bmlops\b|\bapplied scientist\b|\bresearch scientist\b|\bai (engineer|architect|researcher|research|scientist|specialist|technology)|\b(generative|gen) ?ai\b|\bllm\b|\bdeep learning\b|\bcomputer vision\b|\bnlp\b|\bbig data\b|\bdata (architect|lakehouse|intelligence|platform)\b|\betl\b|\bai\b.*\b(specialist|research)/i],
+  ["ai-ml", "ai-ml-data", /\bdata scien|\bmachine learning\b|\bml\b|\bmlops\b|\bapplied scientist\b|\bresearch scientist\b|\bai (engineer|architect|researcher|research|scientist|specialist|technology)|\b(generative|gen) ?ai\b|\bllm\b|\bdeep learning\b|\bcomputer vision\b|\bnlp\b|\bbig data\b|\bdata (architect|lakehouse|intelligence|platform|backend|warehous\w*)\b|\bdata model(l)?(ing|er)\b|\betl\b|\bai\b.*\b(specialist|research)/i],
+  // Pre-sales and sales engineers: software pre-sales at a SaaS company, industrial sales at a
+  // manufacturer. The rules guess software; the AI step reads the description and decides.
+  ["presales", "software-cloud-security", /\bpre-?sales\b|\bsales engineer/i],
   ["software", "software-cloud-security", /\bsoftware\b|\bsw\b|\bdevelop(er|ment engineer)\b|\bprogrammer\b|\bsde\b|\bsdet\b|\bfull[- ]?stack\b|\bback[- ]?end\b|\bfront[- ]?end\b|\bandroid\b|\bios\b|\bmobile (engineer|developer)\b|\bweb (engineer|developer)\b|\bdevops\b|\bci\/cd\b|\bsre\b|\bsite reliability\b|\bcloud\b|\bsecurity\b|\bcyber|\binfra(structure)?\b|\bplatform engineer|\bnetwork engineer|\b(qa|quality assurance) (engineer|analyst|lead)\b|\b(automation|manual|software) test|\btest automation\b|\bembedded\b|\bfirmware\b|\bautosar\b|\blinux\b|\bqnx\b|\bc\+\+|\bc#|\.net\b|\bjava\b|\bpython\b|\bangular\b|\bsap\b|\bsalesforce\b|\bservicenow\b|\bsnow\b|\bworkday\b|\bbusiness systems\b|\btechnical (lead|architect|services|solutions|support|consultant)\b|\bsolutions? (architect|architecture|engineer|engineering|consultant)\b|\b(support|escalation|integration|reliability) engineer|\bforward deployed\b|\btechnical writ|\bdocumentation\b|\btse\b|\bprofessional services\b|\bimplementation\b|\brelease management\b|\badministrator\b|\bintegrat(ion|or)\b|\bcodebeamer\b|\btool support\b|\b(enterprise|system|solution|technology|consulting|cloud|software) architect\b|\bstaff engineer\b|\blead engineer\b|\bit (support|operations|infrastructure|manager|analyst)\b/i],
-  ["sales-marketing", "marketing-sales-growth", /\bsales\b|\baccount (manager|executive|management|director|lead)\b|\bkam\b|\bkey account|\bbusiness development\b|\bbdr?\b|\bsdr\b|\bmarketing\b|\bgrowth\b|\bpartner(ship)?s?\b|\balliances?\b|\bchannel(s)?\b|\bcustomer success\b|\bclient (representative|partner|relationship)|\bdemand gen|\bcontent (creator|writer|strategist|marketing)|\bseo\b|\bsem\b|\bbrand\b|\badvertis|\baudience\b|\bprogrammatic\b|\bcommunications?\b|\bpr manager\b|\bsocial media\b|\bperformance market|\binfluencer\b/i],
-  ["finance", "finance-banking", /\bfinanc(e|ial)\b|\baccount(ant|ing|s payable|s receivable)\b|\baudit|\btax\b|\btreasury\b|\bcontroller(ship)?\b|\bfp&a\b|\bcredit\b|\brisk\b|\bcollections?\b|\bcompliance\b|\bkyc\b|\baml\b|\bfincrime\b|\bfraud\b|\binvestment\b|\bequity research\b|\bwealth\b|\bm&a\b|\bvaluation\b|\bunderwrit|\bpayroll\b|\bbilling\b|\bcorporate development\b/i],
+  // HR titles before sales: "Human Resource Business Partner" is not a partnerships job.
+  ["hr-title", "consulting-ops-hr", /\bhuman resources?\b|\bhrbp\b|\bhr business partner\b|\bpeople (business )?partner\b|\btalent acquisition\b|\brecruit(er|ers|ing|ment)\b|\bemployee relations\b|\bindustrial relations\b/i],
+  // Quality and warranty work before sales: "Sales Quality Warranty" is a quality job.
+  ["quality-title", "other", /\bwarranty\b|\b(customer|supplier|sales|product|process) quality\b|\bquality (management|manager|engineer|engineering|control|head)\b/i],
+  ["sales-marketing", "marketing-sales-growth", /\bsales\b|\baccount (manager|executive|management|director|lead)\b|\bkam\b|\bkey account|\bbusiness development\b|\bbdr?\b|\bsdr\b|\bmarketing\b|\bgrowth\b|\bpartner(ship)?s?\b|\balliances?\b|\bchannel(s)?\b|\bcustomer success\b|\bclient (representative|partner|relationship)|\bdemand gen|\bcontent (creator|writer|strategist|marketing)|\bcopy ?writ|\bcopy (editor|lead)\b|\bseo\b|\bsem\b|\bbrand\b|\badvertis|\baudience\b|\bprogrammatic\b|\bcommunications?\b|\bpr manager\b|\bsocial media\b|\bperformance market|\binfluencer\b/i],
+  ["finance", "finance-banking", /\bfinanc(e|ial)\b|\binternal controls?\b|\bcontrolling\b|\baccount(ant|ing|s payable|s receivable)\b|\baudit|\btax\b|\btreasury\b|\bcontroller(ship)?\b|\bfp&a\b|\bcredit\b|\brisk\b|\bcollections?\b|\bcompliance\b|\bkyc\b|\baml\b|\bfincrime\b|\bfraud\b|\binvestment\b|\bequity research\b|\bwealth\b|\bm&a\b|\bvaluation\b|\bunderwrit|\bpayroll\b|\bbilling\b|\bcorporate development\b/i],
   ["data", "ai-ml-data", /\bdata (analyst|engineer|engineering|analytics|platform)|\banalytics\b|\bbusiness intelligence\b|\bbi (developer|analyst|engineer)\b|\bpower bi\b|\btableau\b|\bdata\b/i],
   ["ops-hr", "consulting-ops-hr", /\bconsult(ant|ing)\b|\bbusiness analyst\b|\bstrategy\b|\boperations?\b|\bops\b|\bsupply chain\b|\blogistic|\bwarehous|\bdemand plan|\bprocure|\bpurchas|\bbuyer\b|\bsourcing\b|\bcategory (manager|expert|lead)\b|\bvendor\b|\bhr\b|\bhrbp\b|\bhuman resources\b|\btalent\b|\brecruit|\bpeople (partner|support|operations|team)\b|\blearning (&|and) development\b|\btraining\b|\bchief of staff\b|\bceo('s)? office\b|\bsecretary\b|\bexecutive assistant\b|\badmin(istration|istrative)?\b|\bworkplace\b|\bfacilit(y|ies)\b|\bcontrol tower\b|\border management\b|\bcustomer (support|service|experience)\b|\bservicing\b|\bplanner\b|\bplanning\b/i],
   ["hardware-plant", "other", /\bhardware\b|\bmechanical\b|\belectrical\b|\belectronics?\b|\bmechatronic|\bmanufactur|\bproduction\b|\bplant\b|\bmaintenance\b|\bquality\b|\bemc\b|\bcalibration\b|\bthermal\b|\bstator\b|\bcomponent engineer\b|\bplc\b|\bcontrols?\b|\bvnv\b|\bvalidation\b|\bhomologation\b|\bindustrial engineer|\bcad\b|\bcae\b|\bsmt\b|\bassembly\b|\btool(ing)? design|\blegal\b|\bcounsel\b|\blawyer\b|\bparalegal\b|\bmedical\b|\bclinical\b/i],
@@ -39,6 +50,8 @@ const DEPARTMENT_RULES: Rule[] = [
   ["dept-sales", "marketing-sales-growth", /\bsales\b|\bgtm\b|\bmarketing\b|\bgrowth\b|\bpartner|\balliances\b|\bbusiness development\b|\bcustomer success\b/i],
   ["dept-product", "product-design", /\bproduct\b|\bdesign\b/i],
   ["dept-data", "ai-ml-data", /\bdata\b|\banalytics\b|\bai\b/i],
+  // Before dept-software: "Operations & Support/Customer Service Team" is service, not tech support.
+  ["dept-customer-service", "consulting-ops-hr", /\bcustomer (service|support|experience)\b|\bcst\b/i],
   ["dept-software", "software-cloud-security", /\b(software|information technology|it services|tech|technology|security|engineering services|support)\b/i],
   ["dept-ops-hr", "consulting-ops-hr", /\bhr\b|\bhuman|\bpeople\b|\btalent\b|\brecruit|\bpurchas|\bprocure|\bsupply chain|\boperations\b|\blogistics\b|\badmin|\bstrategy\b|\bconsulting\b|\bceo\b|\bcustomer (service|support)\b/i],
   ["dept-plant", "other", /\bmanufactur|\bquality\b|\bplant\b|\bengineering\b|\blegal\b/i],
@@ -70,7 +83,7 @@ const SUB_ROLES: Record<CategorySlug, Array<[string, RegExp]>> = {
     ["Growth Marketing", /\bgrowth\b|\blifecycle\b|\bretention\b|\bcrm\b|\bmarketing\b|\bbrand\b/i],
   ],
   "consulting-ops-hr": [
-    ["HR / Talent Acquisition", /\bhr\b|\bhrbp\b|\bhuman resources\b|\btalent\b|\brecruit|\bpeople\b|\blearning\b|\btraining\b/i],
+    ["HR / Talent Acquisition", /\bhr\b|\bhrbp\b|\bhuman resources?\b|\b(employee|industrial) relations\b|\btalent\b|\brecruit|\bpeople\b|\blearning\b|\btraining\b/i],
     ["Supply Chain & Ops", /\bsupply chain\b|\blogistic|\bwarehous|\bdemand plan|\bprocure|\bpurchas|\bbuyer\b|\bsourcing\b|\bcategory\b|\boperations?\b|\bops\b|\bcontrol tower\b|\bplanning\b|\bplanner\b/i],
     ["Business Analyst", /\bbusiness analyst\b|\banalyst\b/i],
     ["Management Trainee", /\bmanagement trainee\b|\bmt\b/i],
@@ -106,11 +119,11 @@ function subRoleFor(category: CategorySlug, text: string): string {
 
 /**
  * Rules that only guess: nothing matched, the department decided because the title said nothing,
- * or a bare "Engineer". These jobs go to the AI step. A data department plus an engineer title
+ * a bare "Engineer", or a pre-sales title whose track depends on the industry. These jobs go to the AI step. A data department plus an engineer title
  * ("dept-data-engineer") is a clear signal and stays with the rules.
  */
 export function needsAi(rule: string): boolean {
-  return rule === "unclassified" || rule === "engineer-generic" || (rule.startsWith("dept-") && rule !== "dept-data-engineer");
+  return rule === "unclassified" || rule === "engineer-generic" || rule === "presales" || (rule.startsWith("dept-") && rule !== "dept-data-engineer");
 }
 
 /** Track and sub-role from the title, with the department as tie-breaker and fallback. */
@@ -129,11 +142,15 @@ export function trackOf(title: string, departments: string[] = []): Track {
   }
   for (const [name, category, re] of DEPARTMENT_RULES) {
     if (re.test(dept)) {
-      // "Engineering" alone can't tell software from hardware; let a generic engineer title decide.
-      if (name === "dept-plant" && /^engineering$/i.test(dept.trim()) && /\b(engineer|architect|developer)\b/i.test(t)) break;
+      // An engineering department ("Engineering", "Engineering/General Engineering") can't tell software
+      // from hardware; let a generic engineer title decide. Plant and quality departments still decide.
+      if (name === "dept-plant" && /\bengineering\b/i.test(dept) && !/\bmanufactur|\bquality\b|\bplant\b|\blegal\b/i.test(dept) && /\b(engineer|engineering|architect|developer)\b/i.test(t)) break;
       return { category, subRole: subRoleFor(category, `${t} ${dept}`), rule: name };
     }
   }
+  // "Design Engineer" with no department to say otherwise is mechanical or electronics design
+  // (Bosch); in a product or design department the department rule above has already decided.
+  if (/\bdesign engineer\b/i.test(t)) return { category: "other", subRole: subRoleFor("other", t), rule: "design-engineer" };
   const generic = TITLE_RULES.find(([name]) => name === "engineer-generic")!;
   if (generic[2].test(t)) return { category: generic[1], subRole: subRoleFor(generic[1], t), rule: generic[0] };
   return { category: "other", subRole: "Other", rule: "unclassified" };
