@@ -58,7 +58,17 @@ export interface Connector {
 export type IngestedJob = Omit<
   JobListing,
   "id" | "slug" | "firstSeenAt" | "lastSeenAt" | "status" | "featured"
->;
+> & {
+  /** Departments as the source wrote them. */
+  departments?: string[];
+  /** Which track rule decided `category`, for checking. */
+  trackRule?: string;
+  /** "pending-ai" when the rules only guessed and the AI step should decide. */
+  trackSource?: TrackSource;
+};
+
+/** How a job's track was decided. The store keeps an "ai" answer on later re-saves. */
+export type TrackSource = "rules" | "pending-ai" | "ai";
 
 /** Turns a raw job into an `IngestedJob`, or null to skip it (e.g. not in India). */
 export type Normaliser = (raw: RawJob, company: CompanyRecord) => IngestedJob | null;

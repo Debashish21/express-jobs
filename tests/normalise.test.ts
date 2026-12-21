@@ -42,6 +42,15 @@ describe("accuracy on hand-labelled real jobs (S0.5 acceptance: track ≥90%, ex
   });
 });
 
+describe("track accuracy on fresh-60, never used for tuning (rules alone)", () => {
+  // The honest rules-only figure on unseen jobs: 50/60 on 2026-12-22. The AI step is scored by npm run tracks:eval.
+  it("track ≥ 0.8", () => {
+    const jobs = labelled("fresh-60");
+    const right = jobs.filter((j) => trackOf(j.raw.title, j.raw.departments).category === j.label.category).length;
+    expect(right / jobs.length).toBeGreaterThanOrEqual(0.8);
+  });
+});
+
 describe("experience", () => {
   it.each([
     ["Experience: 3 to 9 years experience in Angular", 3, 9, "2–5 yrs"],

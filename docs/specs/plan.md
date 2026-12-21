@@ -37,7 +37,9 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
   - Rules built for India filter, track and sub-role, experience, city (28 cities with tiers), work mode, summary, requirements and skills. 310 real jobs hand-labelled in tests/fixtures/normalise.
   - Experience passes (96–100%, also on unseen jobs). Track: 97% on the tuning sample but ~80% on unseen holdouts, below the 90% bar. Misses: Bosch internal titles and ambiguous roles.
   - Today's 1,990 India jobs: 12% Other (3% unclassified), 11% experience not stated, only 7% fresher or 0–2 years.
-  - Waiting on: decision on an AI track classifier; apply migration 20261221000000 after merge.
+  - AI track step built (Gemini free tier, gemini-3.5-flash-lite): only jobs the rules guess at go to it, saved as "waiting for AI" and retried every run; fail-soft, 100 requests a run at most. Key in .env.local and GitHub secrets.
+  - Honest test on fresh-60 (60 new jobs labelled 2026-12-22 before scoring): rules 83%, rules + AI for unclear 85%, AI for all 83–87%. Most misses are confident rules that are wrong. The free model often says "high demand" (503).
+  - Waiting on: decision on next step for the 90% bar; apply migrations 20261221000000 and 20261222000000 after merge.
 - S0.4 Connectors wave 1: Greenhouse, Lever, Ashby, SmartRecruiters · milestone: B · size: M · features: M1 · owner: Claude · needs: S0.1, S0.2, S0.3
   - All four built with contract tests on saved real responses (20 tests). Live check: `npm run connectors:check`.
   - Live run 2026-12-20: 60/60 boards read, 7,522 jobs, 1,976 in India (matches the registry for every company), 100% with description and date. SmartRecruiters takes ~15 min a day at 1 request per second.

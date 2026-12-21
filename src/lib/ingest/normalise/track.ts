@@ -104,6 +104,15 @@ function subRoleFor(category: CategorySlug, text: string): string {
   return SUB_ROLES[category].find(([, re]) => re.test(text))?.[0] ?? DEFAULT_SUB_ROLE[category];
 }
 
+/**
+ * Rules that only guess: nothing matched, the department decided because the title said nothing,
+ * or a bare "Engineer". These jobs go to the AI step. A data department plus an engineer title
+ * ("dept-data-engineer") is a clear signal and stays with the rules.
+ */
+export function needsAi(rule: string): boolean {
+  return rule === "unclassified" || rule === "engineer-generic" || (rule.startsWith("dept-") && rule !== "dept-data-engineer");
+}
+
 /** Track and sub-role from the title, with the department as tie-breaker and fallback. */
 export function trackOf(title: string, departments: string[] = []): Track {
   const t = title.replace(/_/g, " ").replace(/\s+/g, " ");

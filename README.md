@@ -58,6 +58,7 @@ GitHub Actions ──► npm run ingest ──► for each company:
 | `npm run registry:detect -- <url>` | Find which hiring system a careers page uses (`--misses` checks every unverified candidate) |
 | `npm run registry:sync` | Copy `data/companies.csv` into Supabase (`--dry-run` to preview) |
 | `npm run connectors:check` | Read every registry board live through its connector and report jobs, India jobs, descriptions and pay. Read-only (`--system=lever`, `--limit=10`, `--save=raw.json`) |
+| `npm run tracks:eval` | Score track accuracy on the hand-labelled sets: rules alone, rules + Gemini for unclear jobs, and Gemini for every job. Needs `GEMINI_API_KEY` for the AI modes (`--set=fresh-60`, `--mode=rules`, `--misses`) |
 | `npm run plan` | Open the plan board at http://localhost:4321 (reads `docs/specs/plan.md`) |
 
 ## Configuration

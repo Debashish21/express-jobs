@@ -1,14 +1,18 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { PendingTrackJob, TrackStore } from "@/lib/ingest/ai-pass";
 import { jobSlug } from "@/lib/ingest/slug";
-import type { AtsSystem, CompanyRecord, IngestStore, IngestedJob, RunRecord } from "@/lib/ingest/types";
+import type { AtsSystem, CompanyRecord, IngestStore, IngestedJob, RunRecord, TrackSource } from "@/lib/ingest/types";
 
 const PAGE = 1000; // Supabase returns at most 1,000 rows per request.
 const CHUNK = 200; // Rows per write request.
 
-interface ExistingJob {
+export interface ExistingJob {
   source_job_id: string;
   slug: string;
   first_seen_at: string;
+  category: string;
+  sub_role: string;
+  track_source: TrackSource;
 }
 
 function chunks<T>(items: T[], size: number): T[][] {
@@ -52,17 +56,37 @@ export function jobToRow(company: CompanyRecord, job: IngestedJob) {
     skills: job.skills,
     hiring_process: job.hiringProcess,
     description_html: job.descriptionHtml ?? null,
+    departments: job.departments ?? [],
+    track_rule: job.trackRule ?? null,
+    track_source: job.trackSource ?? "rules",
   };
 }
 
-export function createSupabaseStore(db: SupabaseClient): IngestStore {
+/** The row saved for a job: new, or refreshing one we already have. */
+export function savedRow(company: CompanyRecord, job: IngestedJob, before: ExistingJob | undefined, seenAt: string) {
+  // The AI's answer is kept on re-saves; the rules only re-decide jobs they decided.
+  const keepAi = before?.track_source === "ai" ? { category: before.category, sub_role: before.sub_role, track_source: "ai" as const } : {};
+  return {
+    ...jobToRow(company, job),
+    ...keepAi,
+    // Set once and kept: the job's address on our site and when we first saw it.
+    slug: before?.slug ?? jobSlug(job.title, job.company, `${job.source.system}:${job.source.boardId}:${job.source.sourceJobId}`),
+    first_seen_at: before?.first_seen_at ?? seenAt,
+    last_seen_at: seenAt,
+    status: "open",
+    closed_at: null,
+    updated_at: seenAt,
+  };
+}
+
+export function createSupabaseStore(db: SupabaseClient): IngestStore & TrackStore {
   async function existingJobs(companyId: string): Promise<Map<string, ExistingJob>> {
     const found = new Map<string, ExistingJob>();
     for (let from = 0; ; from += PAGE) {
       const rows = check(
         await db
           .from("jobs")
-          .select("source_job_id, slug, first_seen_at")
+          .select("source_job_id, slug, first_seen_at, category, sub_role, track_source")
           .eq("company_id", companyId)
           .order("source_job_id")
           .range(from, from + PAGE - 1),
@@ -98,16 +122,7 @@ export function createSupabaseStore(db: SupabaseClient): IngestStore {
       const rows = [...unique.values()].map((job) => {
         const before = existing.get(job.source.sourceJobId);
         if (!before) created += 1;
-        return {
-          ...jobToRow(company, job),
-          // Set once and kept: the job's address on our site and when we first saw it.
-          slug: before?.slug ?? jobSlug(job.title, job.company, `${job.source.system}:${job.source.boardId}:${job.source.sourceJobId}`),
-          first_seen_at: before?.first_seen_at ?? seenAt,
-          last_seen_at: seenAt,
-          status: "open",
-          closed_at: null,
-          updated_at: seenAt,
-        };
+        return savedRow(company, job, before, seenAt);
       });
 
       for (const batch of chunks(rows, CHUNK)) {
@@ -131,6 +146,42 @@ export function createSupabaseStore(db: SupabaseClient): IngestStore {
         "Closing missing jobs",
       ) as { id: string }[];
       return closed.length;
+    },
+
+    async listPendingTracks(limit) {
+      const out: PendingTrackJob[] = [];
+      for (let from = 0; from < limit; from += PAGE) {
+        const rows = check(
+          await db
+            .from("jobs")
+            .select("id, title, company, departments, description_html")
+            .eq("status", "open")
+            .eq("track_source", "pending-ai")
+            .order("first_seen_at")
+            .order("id")
+            .range(from, Math.min(from + PAGE, limit) - 1),
+          "Reading jobs waiting for AI tracks",
+        ) as { id: string; title: string; company: string; departments: string[] | null; description_html: string | null }[];
+        for (const r of rows) {
+          out.push({ id: r.id, title: r.title, company: r.company, departments: r.departments ?? [], descriptionHtml: r.description_html });
+        }
+        if (rows.length < PAGE) break;
+      }
+      return out;
+    },
+
+    async saveTracks(updates) {
+      // One update per job (each has its own answer), a few at a time.
+      for (const batch of chunks(updates, 10)) {
+        await Promise.all(
+          batch.map(async (u) =>
+            check(
+              await db.from("jobs").update({ category: u.category, sub_role: u.subRole, track_source: "ai" }).eq("id", u.id),
+              "Saving AI tracks",
+            ),
+          ),
+        );
+      }
     },
 
     async recordRun(run: RunRecord) {

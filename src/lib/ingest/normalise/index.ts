@@ -3,7 +3,7 @@ import type { CompanyRecord, IngestedJob, Normaliser, RawJob } from "@/lib/inges
 import { experienceOf } from "./experience";
 import { cityOf, inIndia, workModeOf } from "./place";
 import { htmlToText, jobText, sectionItems, splitSections, summarise } from "./text";
-import { trackOf } from "./track";
+import { needsAi, trackOf } from "./track";
 
 const MAX_SKILLS = 12;
 
@@ -58,9 +58,12 @@ export const normalise: Normaliser = (raw: RawJob, company: CompanyRecord): Inge
     skills,
     hiringProcess: sectionItems(sections, "process", 6),
     applyUrl: raw.applyUrl ?? raw.url,
+    departments: raw.departments ?? [],
+    trackRule: track.rule,
+    trackSource: needsAi(track.rule) ? "pending-ai" : "rules",
   };
 };
 
 export { experienceOf } from "./experience";
-export { trackOf } from "./track";
+export { needsAi, trackOf } from "./track";
 export { cityOf, workModeOf } from "./place";
