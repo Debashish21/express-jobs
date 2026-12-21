@@ -1,5 +1,5 @@
 {
- "about": "50 more India jobs from the same seeded shuffle (positions 200–249), labelled with the same guide AFTER the rules were tuned on labelled-200, and never used for tuning. This is the honest accuracy estimate.",
+ "about": "50 more India jobs from the same seeded shuffle (positions 200–249), labelled with the same guide AFTER the rules were tuned on labelled-200, and never used for tuning. This is the honest accuracy estimate. Relabelled 2026-12-22 for two definitions decided with the product owner: (1) engineers whose main job is building LLM, agent or ML systems are AI, ML & Data, while software engineers for whom AI is one product feature stay software; (2) systems, V&V, calibration and test engineering for vehicles, machines or electronics is other unless the role is clearly software. Changed here: #17 (AI Native Builder/Architect) software-cloud-security → ai-ml-data.",
  "jobs": [
   {
    "label": {
@@ -378,7 +378,7 @@
   },
   {
    "label": {
-    "category": "software-cloud-security",
+    "category": "ai-ml-data",
     "experienceBand": null
    },
    "raw": {

@@ -1,5 +1,5 @@
 {
- "about": "80 India jobs from the 2026-12-21 snapshot that are in none of the other sets (seeded shuffle 20261223), track-labelled on 2026-12-22 with the guide in labelled-200, AFTER the rule fixes prompted by fresh-60 and before any rule or AI output was seen for them. Consistent with earlier labels for similar titles: technical account managers are sales, V&V and system test engineering at Bosch is other, internal controls is finance, project managers are consulting/ops. Track only. The honest test for the rules and the AI step as of 2026-12-22. Scored once on 2026-12-22 before any change: rules 68/80 (85.0%), rules + AI for unclear jobs 70/80 (87.5%), AI for all 66/80 (82.5%); the rules as they were before the fresh-60 fixes also scored 68/80. A second round of rule fixes then used its misses (finance systems, internal controls, customer service departments, engineering departments), so it is a tuning set from then on.",
+ "about": "80 India jobs from the 2026-12-21 snapshot that are in none of the other sets (seeded shuffle 20261223), track-labelled on 2026-12-22 with the guide in labelled-200, AFTER the rule fixes prompted by fresh-60 and before any rule or AI output was seen for them. Consistent with earlier labels for similar titles: technical account managers are sales, V&V and system test engineering at Bosch is other, internal controls is finance, project managers are consulting/ops. Track only. The honest test for the rules and the AI step as of 2026-12-22. Scored once on 2026-12-22 before any change: rules 68/80 (85.0%), rules + AI for unclear jobs 70/80 (87.5%), AI for all 66/80 (82.5%); the rules as they were before the fresh-60 fixes also scored 68/80. A second round of rule fixes then used its misses (finance systems, internal controls, customer service departments, engineering departments), so it is a tuning set from then on. Relabelled 2026-12-22 for two definitions decided with the product owner: (1) engineers whose main job is building LLM, agent or ML systems are AI, ML & Data, while software engineers for whom AI is one product feature stay software; (2) systems, V&V, calibration and test engineering for vehicles, machines or electronics is other unless the role is clearly software. Changed here: #56 (Director of Engineering, Agentic Connect) software-cloud-security → ai-ml-data.",
  "jobs": [
   {
    "label": {
@@ -1021,7 +1021,7 @@
   },
   {
    "label": {
-    "category": "software-cloud-security"
+    "category": "ai-ml-data"
    },
    "raw": {
     "company": "Hevo Data",

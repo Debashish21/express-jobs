@@ -1,9 +1,9 @@
 {
- "about": "60 more India jobs from the same seeded shuffle (positions 250–309), labelled with the same guide after the second round of rule fixes, and never used for tuning.",
+ "about": "60 more India jobs from the same seeded shuffle (positions 250–309), labelled with the same guide after the second round of rule fixes, and never used for tuning. Relabelled 2026-12-22 for two definitions decided with the product owner: (1) engineers whose main job is building LLM, agent or ML systems are AI, ML & Data, while software engineers for whom AI is one product feature stay software; (2) systems, V&V, calibration and test engineering for vehicles, machines or electronics is other unless the role is clearly software. Changed here: #0 (Senior Principal Engineer – Agentic AI &) software-cloud-security → ai-ml-data.",
  "jobs": [
   {
    "label": {
-    "category": "software-cloud-security",
+    "category": "ai-ml-data",
     "experienceBand": "8+ yrs"
    },
    "raw": {

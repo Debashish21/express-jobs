@@ -74,12 +74,12 @@ ${tracks}
 How to decide (our labelling guide):
 - Go by the actual day-to-day work in the description, not by words in the company name or blurb.
 - software-cloud-security: software engineering in any industry (including automotive and embedded software such as BSW, AUTOSAR, ECU and firmware), QA and testing, SRE and DevOps, security, IT and enterprise systems, solutions architects, technical support and implementation.
-- ai-ml-data: data engineering, analytics and BI, machine learning, AI.
+- ai-ml-data: data engineering, analytics and BI, machine learning, AI. Engineers whose main job is building LLM, AI agent or ML systems are ai-ml-data; software engineers for whom AI is one feature of the product are software-cloud-security. Working at an AI company, or using AI tools at work, does not make a job ai-ml-data.
 - product-design: product managers and designers.
 - marketing-sales-growth: sales, account management, business development, marketing and content.
 - consulting-ops-hr: consulting, business analysts, purchasing, supply chain and operations, HR and recruiting, program and project managers.
 - finance-banking: accounting, finance, risk, compliance, KYC, credit and collections.
-- other: hardware, electronics, mechanical, plant and manufacturing, quality, legal, and jobs that fit no track.
+- other: hardware, electronics, mechanical, plant and manufacturing, quality, legal, and jobs that fit no track. Systems, validation (V&V, HIL), calibration and test engineering for vehicles, machines or electronics is other, unless the role is clearly software (SW, BSW, AUTOSAR, embedded software, software test automation).
 - A word like "operations", "consultant" or "manager" in a title doesn't decide it; the field of the work does. A consultant who implements a software product is software.
 - Pick the sub-role from that track's list; if none fits, use the first one.
 

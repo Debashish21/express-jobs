@@ -144,9 +144,27 @@ describe("track", () => {
   });
 
   it("an engineering department lets an engineering title decide (not the plant rule)", () => {
-    expect(trackOf("Director of Engineering, Agentic Connectors", ["Engineering/General Engineering"]).category).toBe("software-cloud-security");
+    expect(trackOf("Director of Engineering", ["Engineering/General Engineering"]).category).toBe("software-cloud-security");
     expect(trackOf("Engineering Manager", ["Engineering/Backend"]).category).toBe("software-cloud-security");
     expect(trackOf("Shift Lead", ["Manufacturing Engineering"]).category).toBe("other");
+  });
+
+  // Definitions decided 2026-12-22.
+  it("building agents or voice AI is the AI track; software and sales roles with AI stay put", () => {
+    expect(trackOf("Director of Engineering, Agentic Connectors", ["Engineering/General Engineering"]).category).toBe("ai-ml-data");
+    expect(trackOf("Technical Lead (Voice AI)", ["Engineering"]).category).toBe("ai-ml-data");
+    expect(trackOf("AI Native Builder/Architect", ["Engineering"]).category).toBe("ai-ml-data");
+    expect(trackOf("Sr. Software Engineer (Voice AI)", ["Engineering"]).category).toBe("software-cloud-security");
+    expect(trackOf("Enterprise GTM Lead, Inference and Agentic AI", ["Sales/Inference and Agentic AI"]).category).toBe("marketing-sales-growth");
+  });
+
+  it("systems, V&V and system test engineering is other unless the title says software", () => {
+    expect(trackOf("Deputy Manager_eAxle System Architect", ["Engineering"])).toMatchObject({ category: "other", rule: "systems-eng" });
+    expect(trackOf("Senior System Test Engineer", ["Engineering"]).category).toBe("other");
+    expect(trackOf("VnV Testing - Security Testing", ["Engineering"])).toMatchObject({ category: "other", rule: "vv" });
+    expect(trackOf("ADAS SW/System Test Expert", ["Engineering"]).category).toBe("software-cloud-security");
+    expect(trackOf("Linux System Engineer").category).toBe("software-cloud-security");
+    expect(trackOf("Senior Engineering Manager - Systems Engineering", ["Engineering"]).category).toBe("software-cloud-security");
   });
 
   it("a Design Engineer is mechanical or electronics design unless the department says product", () => {

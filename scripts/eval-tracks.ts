@@ -16,7 +16,7 @@ interface Labelled {
   raw: { company: string; title: string; departments?: string[]; description: string };
 }
 
-const SETS = ["fresh-80", "fresh-60", "holdout-60", "holdout-50", "labelled-200"];
+const SETS = ["fresh-80b", "fresh-80", "fresh-60", "holdout-60", "holdout-50", "labelled-200"];
 const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1];
 
 async function main() {

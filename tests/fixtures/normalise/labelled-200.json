@@ -1,5 +1,5 @@
 {
- "about": "200 India jobs drawn at random (seed 20261221) from the 2026-12-21 snapshot of all 60 registry boards, hand-labelled before the normaliser rules were written. Track: software includes QA, SRE, security, IT, embedded software and solutions architects; product = PMs and designers; consulting/ops includes purchasing, HR, program and project managers; finance includes risk, compliance, KYC, credit and collections; other = hardware, mechanical, plant, legal. Experience band: from the main stated minimum years; if none, a clear title word (Intern, Senior, Staff, Principal, Director); else null (not stated). Description is the full listing as plain text. Corrected after the first scoring run, because the labelling view only searched for \"years\" and missed what the posting states: #94 and #195 (\"1.5-3 year\" → 0–2 yrs), #121 (\"6 to 8 years\" → 5–8 yrs), #151 (\"2-5 year\" → 2–5 yrs). No other label was changed.",
+ "about": "200 India jobs drawn at random (seed 20261221) from the 2026-12-21 snapshot of all 60 registry boards, hand-labelled before the normaliser rules were written. Track: software includes QA, SRE, security, IT, embedded software and solutions architects; product = PMs and designers; consulting/ops includes purchasing, HR, program and project managers; finance includes risk, compliance, KYC, credit and collections; other = hardware, mechanical, plant, legal. Experience band: from the main stated minimum years; if none, a clear title word (Intern, Senior, Staff, Principal, Director); else null (not stated). Description is the full listing as plain text. Corrected after the first scoring run, because the labelling view only searched for \"years\" and missed what the posting states: #94 and #195 (\"1.5-3 year\" → 0–2 yrs), #121 (\"6 to 8 years\" → 5–8 yrs), #151 (\"2-5 year\" → 2–5 yrs). No other label was changed. Relabelled 2026-12-22 for two definitions decided with the product owner: (1) engineers whose main job is building LLM, agent or ML systems are AI, ML & Data, while software engineers for whom AI is one product feature stay software; (2) systems, V&V, calibration and test engineering for vehicles, machines or electronics is other unless the role is clearly software. Changed here: #63 (AI & Backend Software Engineer – Intelle) software-cloud-security → ai-ml-data; #177 (System Architect) software-cloud-security → other.",
  "jobs": [
   {
    "label": {
@@ -1405,7 +1405,7 @@
   },
   {
    "label": {
-    "category": "software-cloud-security",
+    "category": "ai-ml-data",
     "experienceBand": "2–5 yrs"
    },
    "raw": {
@@ -3928,7 +3928,7 @@
   },
   {
    "label": {
-    "category": "software-cloud-security",
+    "category": "other",
     "experienceBand": "8+ yrs"
    },
    "raw": {

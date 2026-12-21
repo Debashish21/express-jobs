@@ -38,10 +38,10 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
   - Experience passes (96–100%, also on unseen jobs). Track: 97% on the tuning sample but ~80% on unseen holdouts, below the 90% bar. Misses: Bosch internal titles and ambiguous roles.
   - Today's 1,990 India jobs: 12% Other (3% unclassified), 11% experience not stated, only 7% fresher or 0–2 years.
   - AI track step built (Gemini free tier, gemini-3.5-flash-lite): only jobs the rules guess at go to it, saved as "waiting for AI" and retried every run; fail-soft, 100 requests a run at most. Key in .env.local and GitHub secrets.
-  - Honest tests, each labelled before scoring: fresh-60 rules 83%, rules + AI 85%; fresh-80 (after the first rule fixes) rules 85%, rules + AI 87.5%, AI for all 82.5%. Sending every job to AI is worse; the hybrid stays.
-  - Two rounds of rule fixes (sales titles, HR titles, quality, pre-sales to AI, design engineers, business systems, controls, customer service and engineering departments): 62 of 1,990 jobs changed, each reviewed. Now 16% of jobs go to AI, 2.4% unclassified.
-  - After tuning, rules + AI score 92.5–97.5% on every set, but all sets have now been used for tuning. Remaining misses are judgment calls (AI-app engineers: software or AI? Bosch system and V&V engineers: software or other?).
-  - Waiting on: your call on those two definitions; a new honest batch to confirm ≥90%; apply migrations 20261221000000 and 20261222000000 after merge.
+  - Three rounds of rule fixes (sales, HR and quality titles; pre-sales to AI; design and systems engineers; business systems; controls; customer service and engineering departments; AI-app builders), each reviewed against every changed job in the 1,990-job snapshot.
+  - Definitions decided 2026-12-22: AI-app builders are AI, ML & Data when building LLM/agent/ML systems is the main job; Bosch systems, V&V and test engineering is Other unless clearly software. Five old labels updated to match, each noted in its fixture.
+  - Honest tests (labelled before scoring): rules 83% / 85% / 80%, rules + AI for unclear 85% / 87.5% / 86% (fresh-60, fresh-80, fresh-80b). Rules + AI is a steady ~86%, below the 90% bar; tuned sets score 96–99%, so more rule tuning mostly fixes seen jobs.
+  - Waiting on: decision on the 90% bar (accept ~86% for the beta with a "wrong track?" report, or a stronger model); apply migrations 20261221000000 and 20261222000000 after merge.
 - S0.4 Connectors wave 1: Greenhouse, Lever, Ashby, SmartRecruiters · milestone: B · size: M · features: M1 · owner: Claude · needs: S0.1, S0.2, S0.3
   - All four built with contract tests on saved real responses (20 tests). Live check: `npm run connectors:check`.
   - Live run 2026-12-20: 60/60 boards read, 7,522 jobs, 1,976 in India (matches the registry for every company), 100% with description and date. SmartRecruiters takes ~15 min a day at 1 request per second.
