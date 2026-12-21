@@ -18,7 +18,6 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 - S0.13 Legal basics and lawyer review · milestone: A · features: M9 · owner: You
   - Longest lead time. Blocks the beta.
 - S0.8 Site on real data: search, filters, job page, trust badge · milestone: B · size: M · features: M4, M6, M8 · owner: Claude · needs: S0.5, S0.6
-  - Add a small "Wrong track?" link on the job page; each report is a labelled example for improving track accuracy (S0.5 settled at ~86%).
 - S0.8b Freshness ladder and Fresh stamp · milestone: C · size: S · features: M2, M8 · owner: Claude · needs: S0.6, S0.8
   - Fresh (0–7 days and live today) gets the stamp; Active 8–45; Open a while 46–90; Long-running 90+. No stamp for reposts. Never "Verified".
   - Concepts: https://claude.ai/artifact/N1etPTWu3TFAZ6B4SHfY81 Decided 2026-12-20: concept A, the rubber stamp, wording "FRESH" · "Posted N days ago • Live today"; small "FRESH · Nd" pill in lists.
@@ -30,8 +29,8 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 - S0.3b Company registry to 400+ · milestone: D · size: M · features: M1 · owner: Claude · needs: S0.3
 - S0.11 Fit check and MCP on real listings · milestone: E · size: S · features: M7 · owner: Claude · needs: S0.8
 - S0.14 Beta programme: invites, feedback, trust survey · milestone: E · size: S · owner: You · needs: S0.8
-- T2 Track accuracy v2: user reports plus a stronger model · milestone: E · size: S · owner: Claude · needs: S0.8
-  - Once beta users send "wrong track?" reports: label from them, try a stronger (paid) model for all jobs, aim for 90%+ on a fresh labelled batch.
+- T2 Track accuracy v2: a stronger model · milestone: E · size: S · owner: Claude · needs: S0.8
+  - Once there are users: try a stronger (paid) model for all jobs, label a fresh batch and aim for 90%+. No "wrong track?" link on the site (decided 2026-12-22: it would make the site look unsure).
 - E1 Remove the 60 sample jobs · milestone: E · size: S · owner: Claude · needs: S0.8, S0.10
 
 ## In progress

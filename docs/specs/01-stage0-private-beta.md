@@ -92,7 +92,7 @@ Today's `JobListing` (`src/types/portal.ts`) requires `ctcMinLpa`, `ctcMaxLpa`, 
 - Rule-based first (title and text keywords, "X+ years" patterns). Jobs we can't classify go to "Other" and are counted, not dropped.
 - An AI classifier is **P1**: only if rules leave >15% of jobs unclassified.
 
-**Done when:** on hand-labelled jobs never used for tuning, track is right ≥85% and experience band ≥80%. *(Target lowered from 90% on 2026-12-22, decided with the product owner: the main job families classify well, about half the remaining misses are judgement calls between two tracks, and further rule tuning had stopped moving the honest score. Revisit with user "wrong track?" reports and a stronger model once there are users.)*
+**Done when:** on hand-labelled jobs never used for tuning, track is right ≥85% and experience band ≥80%. *(Target lowered from 90% on 2026-12-22, decided with the product owner: the main job families classify well, about half the remaining misses are judgement calls between two tracks, and further rule tuning had stopped moving the honest score. Revisit with a stronger model once there are users.)*
 
 **Status 2026-12-21:** rules built (`src/lib/ingest/normalise/`). Experience passes: 96–100% on every labelled set, including jobs never seen while tuning. Track does not yet pass honestly: 97% on the 200-job tuning sample, but 82% and 78% on two fresh holdouts (50 and 60 jobs) before their misses were fixed. Rules leave only 3% unclassified, under the 15% AI-classifier trigger, so the open question is accuracy, not coverage. Experience is never guessed: 11% of real jobs are "Experience not stated". Unclassified jobs go to an `other` track that is searchable but not listed as a track.
 
