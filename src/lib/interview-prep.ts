@@ -1,5 +1,6 @@
 import { ALL_JOBS } from "@/data/jobs";
 import type { JobListing } from "@/types/portal";
+import { jobAgeDays } from "@/lib/job-meta";
 
 /**
  * Interview prep for the MCP server: "I have a Bain interview" or "prep me for Razorpay".
@@ -315,7 +316,7 @@ export function buildInterviewPrep({
       [...openRoles].sort(
         (a, b) =>
           want.filter((w) => normalise(b.title).includes(w)).length -
-            want.filter((w) => normalise(a.title).includes(w)).length || a.postedDaysAgo - b.postedDaysAgo,
+            want.filter((w) => normalise(a.title).includes(w)).length || jobAgeDays(a) - jobAgeDays(b),
       )[0] ?? null;
   }
 

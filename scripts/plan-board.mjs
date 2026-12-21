@@ -74,7 +74,7 @@ export function moveItem(text, id, to, today = new Date().toISOString().slice(0,
   } else {
     lines.splice(at, 0, ...block);
   }
-  return lines.join("\n");
+  return lines.join("\n").replace(/\n{3,}/g, "\n\n");
 }
 
 function send(res, status, body, type = "application/json") {

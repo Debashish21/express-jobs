@@ -86,6 +86,14 @@ const GLYPHS: Record<CategorySlug, ReactNode> = {
       />
     </>
   ),
+  other: (
+    <>
+      {/* A briefcase: any role outside the six tracks. */}
+      <rect x="3" y="7.25" width="18" height="12.5" rx="2.5" className="g-fill" />
+      <path d="M8.75 7.25v-1.5a1.75 1.75 0 0 1 1.75-1.75h3a1.75 1.75 0 0 1 1.75 1.75v1.5" />
+      <path d="M3 12.5h18" className="g-act" />
+    </>
+  ),
 };
 
 export type TrackGlyphProps = Omit<SVGProps<SVGSVGElement>, "ref"> & {

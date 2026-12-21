@@ -1,0 +1,61 @@
+name,domain,ats_system,board_id,careers_url,hires_in_india,segments,india_jobs,total_jobs,board_name,sample_locations,verified_at
+Bosch,bosch.com,smartrecruiters,boschgroup,https://careers.smartrecruiters.com/boschgroup,true,S,646,4969,Bosch Group,bengaluru / Chennai / Hassan,2026-12-19
+Paytm,paytm.com,lever,paytm,https://jobs.lever.co/paytm,true,F|S,184,188,,"Noida, Uttar Pradesh / Bangalore, Karnataka / Hyderabad, Telangana",2026-12-19
+Swiggy,swiggy.com,smartrecruiters,swiggy,https://careers.smartrecruiters.com/swiggy,true,F|S,136,137,SWIGGY,Mumbai / Bengaluru / Rajkot,2026-12-19
+Okta,okta.com,greenhouse,okta,https://boards.greenhouse.io/okta,true,S,94,331,,"Bengaluru, India / Bengaluru / New Delhi, India",2026-12-19
+MongoDB,mongodb.com,greenhouse,mongodb,https://boards.greenhouse.io/mongodb,true,S,88,455,,Gurugram / Bengaluru / Bengaluru; Gurugram,2026-12-19
+Zscaler,zscaler.com,greenhouse,zscaler,https://boards.greenhouse.io/zscaler,true,S,80,345,,"Bangalore, IND / Mumbai, IND / Bangalore, IND; Mohali, IND",2026-12-19
+Meesho,meesho.com,lever,meesho,https://jobs.lever.co/meesho,true,F|S,64,64,,"Bangalore, Karnataka / Surat, Gujarat / Hyderabad, Telangana",2026-12-19
+Databricks,databricks.com,greenhouse,databricks,https://boards.greenhouse.io/databricks,true,S,48,745,,"Bengaluru, India; Mumbai, India / Bengaluru, India / Mumbai, India",2026-12-19
+Stripe,stripe.com,greenhouse,stripe,https://boards.greenhouse.io/stripe,true,F|S,47,741,,Bangalore / Bengaluru / Bangalore ,2026-12-19
+Sarvam AI,sarvam.ai,ashby,sarvam,https://jobs.ashbyhq.com/sarvam,true,S,45,45,,Delhi / Bengaluru / Mumbai,2026-12-19
+Sigmoid,sigmoid.com,greenhouse,sigmoid,https://boards.greenhouse.io/sigmoid,true,F|S,43,47,,"Bengaluru, Karnataka, India / Bengaluru / Bengaluru ",2026-12-19
+Rubrik,rubrik.com,greenhouse,rubrik,https://boards.greenhouse.io/rubrik,true,F|S,39,240,,"Mumbai / Bangalore, India / Bengaluru",2026-12-19
+Hevo Data,hevodata.com,lever,hevodata,https://jobs.lever.co/hevodata,true,F|S,39,39,,"Bangalore, India / Bengaluru, India / Pune, Maharashtra",2026-12-19
+InMobi,inmobi.com,greenhouse,inmobi,https://boards.greenhouse.io/inmobi,true,S,34,56,,Bangalore / Mumbai / Bengaluru,2026-12-19
+Highradius,highradius.com,greenhouse,highradius,https://boards.greenhouse.io/highradius,true,S,33,62,,"Hyderabad, Telangana, India",2026-12-19
+Zenoti,zenoti.com,greenhouse,zenoti,https://boards.greenhouse.io/zenoti,true,S,29,51,,"Hyderabad, Telangana, India",2026-12-19
+Zeta,zeta.tech,lever,zeta,https://jobs.lever.co/zeta,true,F|S,26,32,,Hyderabad / Bangalore - DD / Bangalore,2026-12-19
+Freshworks,freshworks.com,smartrecruiters,freshworks,https://careers.smartrecruiters.com/freshworks,true,S,25,116,Freshworks,Chennai / Bengaluru / Hyderabad,2026-12-19
+Wise,wise.com,smartrecruiters,wise,https://careers.smartrecruiters.com/wise,true,S,23,319,Wise,Hyderabad,2026-12-19
+KKR,kkr.com,greenhouse,stage,https://boards.greenhouse.io/stage,true,S,19,121,,Gurugram / India,2026-12-19
+MindTickle,mindtickle.com,lever,mindtickle,https://jobs.lever.co/mindtickle,true,S,17,18,,"Pune, Maharashtra / Bengaluru, Karnataka",2026-12-19
+GitLab,gitlab.com,greenhouse,gitlab,https://boards.greenhouse.io/gitlab,true,S,15,228,,"Bangalore, India / Bangalore, India; Remote, India; Remote, Israel; Remote, Poland; Remote, United Kingdom / Remote, Canada; Remote, India; Remote, United States",2026-12-19
+Prefr (CRED),cred.club,lever,cred,https://jobs.lever.co/cred,true,S,14,14,,tamil nadu / hyderabad / lucknow,2026-12-19
+Glance,glance.com,greenhouse,glance,https://boards.greenhouse.io/glance,true,S,12,25,,"Bangalore / Bangalore, Karnataka, India / Bengaluru",2026-12-19
+Grab,grab.com,smartrecruiters,grab,https://careers.smartrecruiters.com/grab,true,S,11,413,Grab,Bangalore,2026-12-19
+Snowflake,snowflake.com,ashby,snowflake,https://jobs.ashbyhq.com/snowflake,true,S,11,404,,IN-Bangalore-MSO / IN-Delhi-Remote / IN-Pune,2026-12-19
+Groww,groww.in,greenhouse,groww,https://boards.greenhouse.io/groww,true,S,10,10,,"Bengaluru-VTP, India / Bengaluru, India",2026-12-19
+ixigo,ixigo.com,smartrecruiters,ixigo,https://careers.smartrecruiters.com/ixigo,true,S,10,10,ixigo,Gurgaon / Gurugram / New Delhi,2026-12-19
+Twilio,twilio.com,greenhouse,twilio,https://boards.greenhouse.io/twilio,true,S,10,103,,"Remote - India / Bengaluru, India",2026-12-19
+Elastic,elastic.co,greenhouse,elastic,https://boards.greenhouse.io/elastic,true,S,10,324,,"Bangalore, India / India / Mumbai, India",2026-12-19
+Sumo Logic,sumologic.com,greenhouse,sumologic,https://boards.greenhouse.io/sumologic,true,S,10,25,,"Noida , Uttar Pradesh , India / Noida, Uttar Pradesh, India / Bengaluru, Karnataka, India",2026-12-19
+Fampay,fampay.in,lever,fampay,https://jobs.lever.co/fampay,true,F|S,9,9,,Bengaluru,2026-12-19
+New Relic,newrelic.com,greenhouse,newrelic,https://boards.greenhouse.io/newrelic,true,F|S,9,41,,"Hyderabad, India / Bangalore, India; Delhi, India; Hyderabad, India; Mumbai, India; Pune, India / Mumbai, India",2026-12-19
+Druva,druva.com,greenhouse,druva,https://boards.greenhouse.io/druva,true,S,7,18,,"Pune, Maharashtra, India / Hyderabad, Andhra Pradesh, India / Pune",2026-12-19
+Airbnb,airbnb.com,greenhouse,airbnb,https://boards.greenhouse.io/airbnb,true,S,7,189,,"Gurugram, India / Remote - Bengaluru, India / Bangalore, India",2026-12-19
+Spotdraft,spotdraft.com,ashby,spotdraft,https://jobs.ashbyhq.com/spotdraft,true,S,7,10,,"SpotDraft HQ, Bengaluru",2026-12-19
+Datadog,datadoghq.com,greenhouse,datadog,https://boards.greenhouse.io/datadog,true,S,6,392,,"Bangalore, India / Mumbai, India",2026-12-19
+Agoda,agoda.com,greenhouse,agoda,https://boards.greenhouse.io/agoda,true,S,6,299,,"Gurgaon, India / Pune / Gurgaon",2026-12-19
+Atlan,atlan.com,ashby,atlan,https://jobs.ashbyhq.com/atlan,true,S,5,9,,India,2026-12-19
+Headout,headout.com,ashby,headout,https://jobs.ashbyhq.com/headout,true,S,5,15,,Bengaluru,2026-12-19
+Coinbase,coinbase.com,greenhouse,coinbase,https://boards.greenhouse.io/coinbase,true,S,5,221,,Remote - India,2026-12-19
+Samsara,samsara.com,greenhouse,samsara,https://boards.greenhouse.io/samsara,true,S,5,314,,Bengaluru - BLR2 / Bengaluru - BLR1 / Remote - Bengaluru; Remote - Mexico,2026-12-19
+Turing,turing.com,greenhouse,turing,https://boards.greenhouse.io/turing,true,S,5,27,,"Gurugram, Haryana, India / Mumbai, Maharashtra, India / Bengaluru, Karnataka, India",2026-12-19
+Shipsy,shipsy.io,smartrecruiters,shipsy,https://careers.smartrecruiters.com/shipsy,true,S,4,4,Shipsy,Gurugram,2026-12-19
+Unacademy,unacademy.com,smartrecruiters,unacademy,https://careers.smartrecruiters.com/unacademy,true,S,3,3,Unacademy,Bengaluru,2026-12-19
+Observe.AI,observe.ai,greenhouse,observeai,https://boards.greenhouse.io/observeai,true,S,3,7,,Bengaluru,2026-12-19
+Instahyre,instahyre.com,smartrecruiters,instahyre,https://careers.smartrecruiters.com/instahyre,true,S,3,3,Instahyre,Mysuru / Presidency Division / Kurawan,2026-12-19
+Pocket FM,pocketfm.com,lever,pocketfm,https://jobs.lever.co/pocketfm,true,S,2,10,,Bangalore,2026-12-19
+Figma,figma.com,greenhouse,figma,https://boards.greenhouse.io/figma,true,S,2,152,,"Bengaluru, India",2026-12-19
+Whatfix,whatfix.com,smartrecruiters,whatfix,https://careers.smartrecruiters.com/whatfix,true,S,1,1,Whatfix,Padur,2026-12-19
+CARS24,cars24.com,smartrecruiters,cars24,https://careers.smartrecruiters.com/cars24,true,S,1,1,Cars24,Mumbai,2026-12-19
+Scaler,scaler.com,smartrecruiters,interviewbit,https://careers.smartrecruiters.com/interviewbit,true,S,1,1,InterviewBit,Pune,2026-12-19
+Upstox,upstox.com,smartrecruiters,upstox,https://careers.smartrecruiters.com/upstox,true,S,1,1,upstox,Sikar,2026-12-19
+NoBroker,nobroker.in,smartrecruiters,nobroker,https://careers.smartrecruiters.com/nobroker,true,S,1,1,NoBroker,banagalore,2026-12-19
+Thoughtworks,thoughtworks.com,ashby,thoughtworks,https://jobs.ashbyhq.com/thoughtworks,true,S,1,54,,Bangalore - Koramangala,2026-12-19
+Lendingkart,lendingkart.com,smartrecruiters,lendingkart,https://careers.smartrecruiters.com/lendingkart,true,S,1,1,Lendingkart,Bengaluru,2026-12-19
+Newton School,newtonschool.co,smartrecruiters,newtonschool,https://careers.smartrecruiters.com/newtonschool,true,S,1,1,Newton School,Bengaluru,2026-12-19
+Notion,notion.so,ashby,notion,https://jobs.ashbyhq.com/notion,true,S,1,173,,"Hyderabad, India",2026-12-19
+Loop Health,loophealth.com,smartrecruiters,loophealth,https://careers.smartrecruiters.com/loophealth,true,S,1,1,Loop Health,Pune,2026-12-19
+Turtlemint,turtlemint.com,smartrecruiters,turtlemint,https://careers.smartrecruiters.com/turtlemint,true,S,1,1,Turtlemint,Nellore,2026-12-19

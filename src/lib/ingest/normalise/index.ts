@@ -1,0 +1,69 @@
+import { extractCanonicalSkills } from "@/lib/ats-engine";
+import type { CompanyRecord, IngestedJob, Normaliser, RawJob } from "@/lib/ingest/types";
+import { experienceOf } from "./experience";
+import { cityOf, inIndia, workModeOf } from "./place";
+import { htmlToText, jobText, sectionItems, splitSections, summarise } from "./text";
+import { needsAi, trackOf } from "./track";
+
+const MAX_SKILLS = 12;
+
+/**
+ * Turns a raw job into our listing shape (S0.5): India only; track, sub-role, experience, city
+ * and work mode by rules; summary, lists and skills from the description. Salary and notice
+ * stay null here: S0.9 reads them, labelled. Returns null for jobs outside India.
+ */
+export const normalise: Normaliser = (raw: RawJob, company: CompanyRecord): IngestedJob | null => {
+  if (!inIndia(raw)) return null;
+
+  const text = raw.descriptionHtml ? htmlToText(raw.descriptionHtml) : "";
+  const sections = splitSections(text);
+  const title = raw.title.replace(/\s+/g, " ").trim();
+
+  const track = trackOf(title, raw.departments);
+  const experience = experienceOf(title, text);
+  const workMode = workModeOf(raw, text);
+
+  const requirements = sectionItems(sections, "requirements");
+  const preferred = sectionItems(sections, "preferred");
+  const preferredSkills = extractCanonicalSkills(preferred.join("\n")).slice(0, MAX_SKILLS);
+  const skills = extractCanonicalSkills(`${title}\n${jobText(sections)}`).slice(0, MAX_SKILLS);
+
+  return {
+    title,
+    company: company.name,
+    companyStage: null,
+    category: track.category,
+    subRole: track.subRole,
+    city: cityOf(raw, workMode),
+    workMode,
+    experienceBand: experience.band,
+    minYears: experience.minYears,
+    maxYears: experience.maxYears,
+    salary: null,
+    notice: null,
+    postedAt: raw.postedAt ?? null,
+    source: {
+      system: company.atsSystem,
+      boardId: company.boardId,
+      sourceJobId: raw.sourceJobId,
+      url: raw.url,
+      companyDomain: company.domain,
+    },
+    rawLocation: [raw.location, ...(raw.otherLocations ?? [])].filter(Boolean).join("; "),
+    descriptionHtml: raw.descriptionHtml,
+    summary: summarise(sections, company.name),
+    responsibilities: sectionItems(sections, "responsibilities"),
+    requirements,
+    preferredSkills,
+    skills,
+    hiringProcess: sectionItems(sections, "process", 6),
+    applyUrl: raw.applyUrl ?? raw.url,
+    departments: raw.departments ?? [],
+    trackRule: track.rule,
+    trackSource: needsAi(track.rule) ? "pending-ai" : "rules",
+  };
+};
+
+export { experienceOf } from "./experience";
+export { needsAi, trackOf } from "./track";
+export { cityOf, workModeOf } from "./place";

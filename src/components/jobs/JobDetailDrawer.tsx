@@ -15,6 +15,7 @@ import {
   JobFacts,
   jobFacts,
 } from "@/components/jobs/JobDetailBody";
+import { jobAgeDays } from "@/lib/job-meta";
 
 /** Quick view of a listing without leaving the board. */
 export function JobDetailDrawer({
@@ -46,7 +47,7 @@ export function JobDetailDrawer({
           <span className="min-w-0 truncate">
             <span className="font-medium text-ink">{job.company}</span> ·{" "}
             {job.subRole} · posted{" "}
-            {formatPostedAgo(job.postedDaysAgo).toLowerCase()}
+            {formatPostedAgo(jobAgeDays(job)).toLowerCase()}
           </span>
         </span>
       }

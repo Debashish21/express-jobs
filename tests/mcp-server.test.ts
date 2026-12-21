@@ -3,6 +3,7 @@ import { handleMcpMessage, TOOLS } from "@/lib/mcp/server";
 import { computeHiringPatterns } from "@/lib/hiring-patterns";
 import { ALL_JOBS } from "@/data/jobs";
 import { SAMPLE_RESUME_TEXT } from "@/data/ats-taxonomy";
+import { jobAgeDays } from "@/lib/job-meta";
 
 const ORIGIN = "https://example.test";
 const call = (name: string, args: Record<string, unknown>) =>
@@ -56,7 +57,7 @@ describe("MCP server", () => {
 describe("hiring patterns", () => {
   it("counts every listing in the window exactly once across the weekly buckets", () => {
     const p = computeHiringPatterns(ALL_JOBS);
-    const inWindow = ALL_JOBS.filter((j) => j.postedDaysAgo < 28).length;
+    const inWindow = ALL_JOBS.filter((j) => jobAgeDays(j) < 28).length;
     expect(p.weeks.reduce((s, w) => s + w.count, 0)).toBe(inWindow);
     expect(p.weeks.at(-1)?.label).toBe("This week");
     expect(p.tracks.reduce((s, t) => s + t.total, 0)).toBe(p.total);

@@ -19,13 +19,13 @@ Written 2026-12-19. Source of truth for *what* to build: `docs/market-research/0
 | **S0.1** | Data model v2: real jobs with provenance (stated vs estimated vs unknown) | M3, M5 | S | — |
 | **S0.2** | Storage and daily scheduler | M1, M2 | M | S0.1 |
 | **S0.3** | Company registry: 400+ Indian employers mapped to their hiring system | M1 | M (ongoing) | — |
-| **S0.4** | Connectors, wave 1: Greenhouse, Lever, Ashby | M1 | M | S0.1–S0.3 |
+| **S0.4** | Connectors, wave 1: Greenhouse, Lever, Ashby, SmartRecruiters | M1 | M | S0.1–S0.3 |
 | **S0.5** | Normaliser: track, experience band, city, work mode | M3 | M | S0.4 |
 | **S0.6** | Liveness and freshness | M2 | S | S0.4 |
 | **S0.7** | Deduplication | M3 | S | S0.5 |
 | **S0.8** | Site on real data: search, filters, job page, trust badge | M4, M6, M8 | M | S0.5–S0.6 |
 | **S0.9** | Salary and notice extraction with labels | M5 | M | S0.5 |
-| **S0.10** | Connectors, wave 2: SmartRecruiters, Keka, Zoho Recruit, careers pages with job markup | M1 | L | S0.4 |
+| **S0.10** | Connectors, wave 2: Keka, Zoho Recruit, careers pages with job markup | M1 | L | S0.4 |
 | **S0.11** | Resume fit check and MCP on real listings | M7 | S | S0.8 |
 | **S0.12** | Quality report (internal page) | All | S | S0.6–S0.7 |
 | **S0.13** | Legal basics and lawyer review | M9 | — (owner) | Start now |
@@ -102,8 +102,8 @@ These block S0.1–S0.2. My recommendation comes first in each.
 
 | Decision | Recommendation | Why |
 |---|---|---|
-| Database | **Postgres** (Supabase or Neon through the Vercel Marketplace, free tier) | Relational data, full-text search is enough for 10k–50k jobs, generous free tiers |
-| Where ingestion runs | **Vercel Schedules calling a route that processes companies in batches**; move to a queue if a run gets too long | Same codebase and deploy; no extra servers |
+| Database | **Decided 2026-12-19: Supabase** (Postgres, free tier). Project `express-jobs`, Mumbai (`ap-south-1`), org Express Jobs. Schema changes live in `supabase/migrations/` and are applied after merge; no GitHub integration for now | Relational data, full-text search is enough for 10k–50k jobs, generous free tiers |
+| Where ingestion runs | **Decided 2026-12-20: a GitHub Actions schedule** running `npm run ingest` daily at 06:00 IST | The site isn't hosted yet; runs don't depend on hosting, have no 5-minute limit, and are free on a public repo |
 | Search | **Postgres full-text plus the existing `filterJobs` rules** | No search service needed at this size |
 | Job description text | **Store the full text for matching; show a summary plus a link** until the lawyer says otherwise | Copyright risk (Phase 6, risk #2) |
 | Branch | Cut **`stage-0`** from `market-research` | Keeps research and build history separate |

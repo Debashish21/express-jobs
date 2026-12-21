@@ -26,7 +26,7 @@ import { CATEGORY_ICONS } from "@/data/category-icons";
 import { filterJobs } from "@/lib/job-filters";
 import { useInViewOnce } from "@/lib/use-in-view";
 import { SwapText } from "@/components/home/SwapText";
-import { LpaFigure } from "@/components/jobs/JobRow";
+import { SalaryFigure } from "@/components/jobs/JobRow";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { TrackGlyph } from "@/components/ui/TrackGlyph";
 import type {
@@ -35,6 +35,7 @@ import type {
   JobFilterParams,
   JobListing,
 } from "@/types/portal";
+import { jobAgeDays } from "@/lib/job-meta";
 
 interface TrackOption {
   slug: CategorySlug;
@@ -122,7 +123,7 @@ function goalParams(goal: GoalOption["id"]): Partial<JobFilterParams> {
 type Combo = [track: number, place: number, goal: number];
 
 const newestFirst = (jobs: JobListing[]) =>
-  [...jobs].sort((a, b) => a.postedDaysAgo - b.postedDaysAgo);
+  [...jobs].sort((a, b) => jobAgeDays(a) - jobAgeDays(b));
 
 function exactMatches([t, p, g]: Combo) {
   return newestFirst(
@@ -571,7 +572,7 @@ export function CareerSentenceBuilder() {
                     </span>
                     <span className="mt-3 flex items-center justify-between gap-3">
                       <span className="text-[15px]">
-                        <LpaFigure min={job.ctcMinLpa} max={job.ctcMaxLpa} />
+                        <SalaryFigure salary={job.salary} />
                       </span>
                       {miss ? (
                         <span className="rounded-full bg-surface-subtle px-2 py-0.5 text-xs font-medium text-muted">

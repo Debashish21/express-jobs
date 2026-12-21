@@ -4,7 +4,9 @@ export type CategorySlug =
   | "product-design"
   | "marketing-sales-growth"
   | "consulting-ops-hr"
-  | "finance-banking";
+  | "finance-banking"
+  /** Real jobs outside our six tracks (hardware, plant, legal…). Searchable, but not a track of its own. */
+  | "other";
 
 export type WorkMode = "On-site" | "Hybrid" | "Remote";
 
@@ -26,6 +28,7 @@ export type NoticePeriodPolicy =
   | "Up to 30 days"
   | "60–90 days accepted";
 
+/** Metros, then the main tier-2 hiring cities; see INDIA_CITY_DIRECTORY for tiers and other names. */
 export type IndiaCity =
   | "Bengaluru"
   | "Hyderabad"
@@ -34,7 +37,29 @@ export type IndiaCity =
   | "Pune"
   | "Chennai"
   | "Noida"
+  | "Kolkata"
+  | "Ahmedabad"
+  | "Jaipur"
+  | "Kochi"
+  | "Thiruvananthapuram"
+  | "Coimbatore"
+  | "Indore"
+  | "Chandigarh"
+  | "Bhubaneswar"
+  | "Nagpur"
+  | "Lucknow"
+  | "Vadodara"
+  | "Mysuru"
+  | "Visakhapatnam"
+  | "Nashik"
+  | "Goa"
+  | "Mangaluru"
+  | "Surat"
+  | "Hosur"
+  | "Other cities"
   | "Remote (India)";
+
+export type CityTier = "metro" | "tier-2" | "tier-3" | "other" | "remote";
 
 export interface CategoryDefinition {
   slug: CategorySlug;
@@ -48,24 +73,78 @@ export interface CategoryDefinition {
   typicalCtcLabel: string;
 }
 
+/** Where a value came from. "stated" = the company wrote it in the listing; "estimate" = our labelled estimate. */
+export type ValueLabel = "stated" | "estimate";
+
+export interface SalaryInfo {
+  minLpa: number;
+  maxLpa: number;
+  /** e.g. "Fixed + ESOPs". Only when the listing says so. */
+  structure?: string;
+  label: ValueLabel;
+  /** The words in the listing we read it from, shown on hover. */
+  evidence?: string;
+}
+
+export interface NoticeInfo {
+  policy: NoticePeriodPolicy;
+  label: ValueLabel;
+  evidence?: string;
+}
+
+export type SourceSystem =
+  | "greenhouse"
+  | "lever"
+  | "ashby"
+  | "smartrecruiters"
+  | "keka"
+  | "zoho-recruit"
+  | "careers-page"
+  | "sample";
+
+export interface JobSource {
+  system: SourceSystem;
+  /** The company's board id on that system (e.g. Greenhouse board token). */
+  boardId: string;
+  /** The job's id on that system; with system + boardId it identifies the job. */
+  sourceJobId: string;
+  /** The official listing page. */
+  url: string;
+  companyDomain: string;
+}
+
+export type JobStatus = "open" | "closed";
+
 export interface JobListing {
   id: string;
   slug: string;
   title: string;
   company: string;
-  companyStage: CompanyStage;
+  /** Null when we don't know it (most real listings). */
+  companyStage: CompanyStage | null;
   category: CategorySlug;
   subRole: string;
   city: IndiaCity;
   workMode: WorkMode;
-  experienceBand: ExperienceBand;
-  minYears: number;
-  maxYears: number;
-  ctcMinLpa: number;
-  ctcMaxLpa: number;
-  compStructure: string;
-  noticePeriod: NoticePeriodPolicy;
-  postedDaysAgo: number;
+  /** Null = the listing states no years and the title gives no clear level. Never guessed. */
+  experienceBand: ExperienceBand | null;
+  minYears: number | null;
+  /** Null when open-ended ("5+ years") or not stated. */
+  maxYears: number | null;
+  /** Null = the listing doesn't state it. Never guessed. */
+  salary: SalaryInfo | null;
+  notice: NoticeInfo | null;
+  /** ISO date the company says it posted the job, when the source gives one. */
+  postedAt: string | null;
+  /** ISO timestamps from our own checks. */
+  firstSeenAt: string;
+  lastSeenAt: string;
+  status: JobStatus;
+  source: JobSource;
+  /** The location exactly as the source wrote it. */
+  rawLocation?: string;
+  /** Full description from the source: stored for matching, not shown in full. */
+  descriptionHtml?: string;
   featured?: boolean;
   summary: string;
   responsibilities: string[];

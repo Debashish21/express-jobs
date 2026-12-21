@@ -13,8 +13,9 @@ import { buildJobJdText, filterJobs } from "@/lib/job-filters";
 import { computeHiringPatterns } from "@/lib/hiring-patterns";
 import { runAtsScan } from "@/lib/ats-engine";
 import { buildInterviewPrep } from "@/lib/interview-prep";
-import { formatExperienceRange, formatLpaRange, formatPostedAgo } from "@/lib/format";
+import { formatExperienceRange, formatPostedAgo, formatSalary } from "@/lib/format";
 import type { CategorySlug, JobFilterParams, JobListing } from "@/types/portal";
+import { jobAgeDays } from "@/lib/job-meta";
 
 export const SERVER_INFO = { name: "express-jobs", title: "Express Jobs", version: "1.0.0" } as const;
 export const SUPPORTED_PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"] as const;
@@ -174,11 +175,13 @@ function jobSummary(job: JobListing, origin: string) {
     city: job.city,
     work_mode: job.workMode,
     experience: formatExperienceRange(job.minYears, job.maxYears),
-    salary: formatLpaRange(job.ctcMinLpa, job.ctcMaxLpa),
-    salary_lpa: { min: job.ctcMinLpa, max: job.ctcMaxLpa },
-    pay_structure: job.compStructure,
-    notice_period: job.noticePeriod,
-    posted: formatPostedAgo(job.postedDaysAgo),
+    salary: formatSalary(job.salary),
+    salary_lpa: job.salary
+      ? { min: job.salary.minLpa, max: job.salary.maxLpa, source: job.salary.label }
+      : null,
+    pay_structure: job.salary?.structure ?? null,
+    notice_period: job.notice?.policy ?? "not stated",
+    posted: formatPostedAgo(jobAgeDays(job)),
     url: `${origin}/jobs/${job.category}/${job.slug}`,
   };
 }

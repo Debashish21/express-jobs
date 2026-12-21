@@ -21,4 +21,5 @@ export const CATEGORY_ICONS: Record<CategorySlug, TrackIconComponent> = {
   "marketing-sales-growth": glyphFor("marketing-sales-growth"),
   "consulting-ops-hr": glyphFor("consulting-ops-hr"),
   "finance-banking": glyphFor("finance-banking"),
+  other: glyphFor("other"),
 };

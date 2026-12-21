@@ -55,7 +55,7 @@ Today's `JobListing` (`src/types/portal.ts`) requires `ctcMinLpa`, `ctcMaxLpa`, 
 
 - New fields: `source` (system + board id), `sourceJobId`, `sourceUrl`, `companyDomain`, `firstSeenAt`, `lastSeenAt`, `postedAt` (if the source gives it), `status` (open/closed), `descriptionHtml` (stored, not shown in full), `rawLocation`.
 - Salary and notice become **labelled values**: `{ value, label: "stated" | "estimate" | "unknown", evidence?: string }`. Nothing is required.
-- `postedDaysAgo` is computed from `postedAt ?? firstSeenAt`.
+- `postedDaysAgo` is replaced by `jobAgeDays(job)`: days from `postedAt ?? firstSeenAt` to `lastSeenAt` (our last check), not to the clock, so server and browser render the same age.
 - Existing UI and MCP tools keep working on the new type (sample data adapted, then removed in Milestone E).
 
 **Done when:** types compile; all existing tests pass; a "stated" vs "unknown" salary renders differently in the job row.
@@ -80,8 +80,8 @@ Today's `JobListing` (`src/types/portal.ts`) requires `ctcMinLpa`, `ctcMaxLpa`, 
 ### S0.4 Connectors, wave 1 — M1
 
 - One connector per system with the same interface: `fetchBoard(company) → RawJob[]`.
-- Greenhouse, Lever and Ashby public job-board APIs (read-only, no keys).
-- Keep India jobs only (location rules incl. "Remote – India"; global remote kept only if India is listed).
+- Greenhouse, Lever, Ashby and SmartRecruiters public job-board APIs (read-only, no keys). SmartRecruiters moved up from wave 2 because it carries Bosch and Swiggy, about 40% of the registry's India jobs. Its list has no descriptions, so each posting costs one more request, spaced 1 per second.
+- Connectors return every job as written plus the location, country and work-mode fields the source has. The normaliser (S0.5) keeps India jobs only (location rules incl. "Remote – India"; global remote kept only if India is listed). SmartRecruiters is already filtered to India by the API.
 - Contract tests with saved sample responses per system, so changes in their format are caught.
 
 **Done when:** each connector passes its contract tests and a live run returns jobs for ≥10 real companies each.
@@ -92,7 +92,11 @@ Today's `JobListing` (`src/types/portal.ts`) requires `ctcMinLpa`, `ctcMaxLpa`, 
 - Rule-based first (title and text keywords, "X+ years" patterns). Jobs we can't classify go to "Other" and are counted, not dropped.
 - An AI classifier is **P1**: only if rules leave >15% of jobs unclassified.
 
-**Done when:** on a hand-labelled sample of 200 jobs, track is right ≥90% and experience band ≥80%.
+**Done when:** on hand-labelled jobs never used for tuning, track is right ≥85% and experience band ≥80%. *(Target lowered from 90% on 2026-12-22, decided with the product owner: the main job families classify well, about half the remaining misses are judgement calls between two tracks, and further rule tuning had stopped moving the honest score. Revisit with user "wrong track?" reports and a stronger model once there are users.)*
+
+**Status 2026-12-21:** rules built (`src/lib/ingest/normalise/`). Experience passes: 96–100% on every labelled set, including jobs never seen while tuning. Track does not yet pass honestly: 97% on the 200-job tuning sample, but 82% and 78% on two fresh holdouts (50 and 60 jobs) before their misses were fixed. Rules leave only 3% unclassified, under the 15% AI-classifier trigger, so the open question is accuracy, not coverage. Experience is never guessed: 11% of real jobs are "Experience not stated". Unclassified jobs go to an `other` track that is searchable but not listed as a track.
+
+**Status 2026-12-22: done.** Track uses rules plus an AI step (Gemini free tier, `gemini-3.5-flash-lite`) for the ~16% of jobs the rules only guess at; those are saved as "waiting for AI", decided after the daily save and retried on later runs if the free model is busy. On three sets labelled before scoring (fresh-60, fresh-80, fresh-80b) rules alone scored 83% / 85% / 80% and rules + AI 85% / 87.5% / 86%, a steady ~86%. Sending every job to the AI was no better (82.5–89%). Two definitions were settled: engineers whose main job is building LLM, agent or ML systems are AI, ML & Data; systems, V&V and test engineering for vehicles and machines is Other unless clearly software. Score any change with `npm run tracks:eval`; label a fresh batch before trusting a new number.
 
 ### S0.6 Liveness and freshness — M2
 
@@ -135,7 +139,7 @@ Today's `JobListing` (`src/types/portal.ts`) requires `ctcMinLpa`, `ctcMaxLpa`, 
 
 ### S0.10 Connectors, wave 2 — M1
 
-- SmartRecruiters, Keka (embedjobs), Zoho Recruit (embedded JSON or RSS), careers pages with schema.org `JobPosting`.
+- Keka (embedjobs), Zoho Recruit (embedded JSON or RSS), careers pages with schema.org `JobPosting`.
 - Same interface and contract tests as S0.4.
 - **Not** Darwinbox or Workday (parked / waiting on legal).
 
