@@ -24,6 +24,16 @@ export function toIso(value: string | number | null | undefined): string | null 
   return Number.isNaN(ms) ? null : new Date(ms).toISOString();
 }
 
+/**
+ * Do two timestamps name the same moment? Compare times, not text: the database hands dates back as
+ * "2026-04-29T06:07:19.629+00:00" while sources send "2026-04-29T06:07:19.629Z".
+ */
+export function sameInstant(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (!a || !b) return !a && !b;
+  const x = Date.parse(a);
+  return !Number.isNaN(x) && x === Date.parse(b);
+}
+
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
 /** Undo HTML entity escaping (Greenhouse sends its HTML escaped). */

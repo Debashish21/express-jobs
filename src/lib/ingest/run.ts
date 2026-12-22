@@ -44,6 +44,16 @@ export interface RunSummary {
  */
 const secs = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 
+/**
+ * A board that suddenly lists none of a company's jobs, or under half of 20+, is more likely broken
+ * (an outage page, a renamed board, a bad parse) than emptied overnight. Closing on it would take
+ * every job off the site, so the run holds the closing and says so; a real clear-out shows up again
+ * the next day, and S0.6's per-job checks close jobs that are really gone.
+ */
+export function looksBroken(openBefore: number, listedNow: number): boolean {
+  return (listedNow === 0 && openBefore >= 3) || (openBefore >= 20 && listedNow < openBefore / 2);
+}
+
 export async function runIngest({
   store,
   connectors,
@@ -68,6 +78,7 @@ export async function runIngest({
       const connector = connectors[company.atsSystem];
       if (!connector) throw new Error(`No connector for ${company.atsSystem} yet`);
 
+      const openBefore = store.countOpen ? await store.countOpen(company) : null;
       const fetchStart = clock();
       // What we saved last time lets a connector skip details that haven't changed.
       const known = store.knownJobs ? await store.knownJobs(company) : undefined;
@@ -83,7 +94,12 @@ export async function runIngest({
       run.created = saved.created;
       run.updated = saved.updated;
       run.unchanged = saved.unchanged ?? 0;
-      run.closed = await store.closeMissing(company, seenAt);
+      if (openBefore !== null && looksBroken(openBefore, jobs.length)) {
+        // Saved and marked seen as usual, but nothing is closed on a list this suspicious.
+        run.error = `Closing held: the board listed ${jobs.length} India jobs, we had ${openBefore} open`;
+      } else {
+        run.closed = await store.closeMissing(company, seenAt);
+      }
       run.saveMs = clock() - saveStart;
       run.ok = true;
     } catch (err) {
@@ -108,7 +124,8 @@ export async function runIngest({
     summary.saveMs += run.saveMs;
     log(run.ok
       ? `✓ ${company.name}: ${run.fetched} fetched, ${run.created} new, ${run.updated} updated, ${run.unchanged} unchanged, ` +
-          `${run.closed} closed (fetch ${secs(run.fetchMs)}, save ${secs(run.saveMs)})`
+          `${run.closed} closed (fetch ${secs(run.fetchMs)}, save ${secs(run.saveMs)})` +
+          (run.error ? ` ⚠ ${run.error}` : "")
       : `✗ ${company.name}: ${run.error}`);
   }
 

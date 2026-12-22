@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { CONNECTORS } from "@/lib/ingest/connectors";
 import { ashby } from "@/lib/ingest/connectors/ashby";
 import { greenhouse } from "@/lib/ingest/connectors/greenhouse";
-import { decodeEntities, dueForRefresh, toIso } from "@/lib/ingest/connectors/http";
+import { decodeEntities, dueForRefresh, sameInstant, toIso } from "@/lib/ingest/connectors/http";
 import { lever } from "@/lib/ingest/connectors/lever";
 import { smartrecruiters } from "@/lib/ingest/connectors/smartrecruiters";
 import type { AtsSystem, CompanyRecord, ConnectorContext, KnownJob, RawJob } from "@/lib/ingest/types";
@@ -173,10 +173,12 @@ describe("smartrecruiters reuses saved details", () => {
     const location = list.content.find((p) => p.id === id)?.location;
     return { body: { ...detail, id, location, postingUrl: `https://jobs.smartrecruiters.com/SWIGGY/${id}-role` } };
   };
-  // What the store hands back: the saved copy, with the apply link the normaliser filled in.
+  // What the store hands back: the saved copy, with the apply link the normaliser filled in, and the
+  // date the way Postgres returns it ("…+00:00", not the source's "…Z").
+  const pgDate = (iso: string | undefined | null) => (iso ? iso.replace(/Z$/, "+00:00") : null);
   const known = (jobs: RawJob[]) =>
     new Map<string, KnownJob>(jobs.map((j) => [j.sourceJobId, {
-      postedAt: j.postedAt ?? null, url: j.url, applyUrl: j.applyUrl ?? j.url, descriptionHtml: j.descriptionHtml ?? null,
+      postedAt: pgDate(j.postedAt), url: j.url, applyUrl: j.applyUrl ?? j.url, descriptionHtml: j.descriptionHtml ?? null,
     }]));
   // A day on which none of the fixture's jobs is due for the weekly refresh.
   const quietDay = [0, 1, 2, 3, 4, 5, 6]
@@ -203,6 +205,14 @@ describe("smartrecruiters reuses saved details", () => {
     const { ctx, calls } = fakeContext(route);
     await smartrecruiters.fetchBoard(company("smartrecruiters", "swiggy"), { ...ctx, now: () => quietDay }, saved);
     expect(calls.slice(1)).toEqual([`https://api.smartrecruiters.com/v1/companies/swiggy/postings/${ids[0]}`]);
+  });
+
+  it("compares dates as moments, whatever way they're written", () => {
+    expect(sameInstant("2026-04-29T06:07:19.629Z", "2026-04-29T06:07:19.629+00:00")).toBe(true);
+    expect(sameInstant("2026-04-29T11:37:19.629+05:30", "2026-04-29T06:07:19.629Z")).toBe(true);
+    expect(sameInstant("2026-04-29T06:07:19.629Z", "2026-04-29T06:07:20.629Z")).toBe(false);
+    expect(sameInstant(null, null)).toBe(true);
+    expect(sameInstant(null, "2026-04-29T06:07:19.629Z")).toBe(false);
   });
 
   it("fetches again on the job's weekly refresh day", async () => {

@@ -118,5 +118,7 @@ export interface IngestStore {
   ): Promise<{ created: number; updated: number; unchanged?: number }>;
   /** Close the company's open jobs not seen in this run (`lastSeenAt < seenAt`). */
   closeMissing(company: CompanyRecord, seenAt: string): Promise<number>;
+  /** How many of the company's jobs are open now, before this run saves anything. */
+  countOpen?(company: CompanyRecord): Promise<number>;
   recordRun(run: RunRecord): Promise<void>;
 }
