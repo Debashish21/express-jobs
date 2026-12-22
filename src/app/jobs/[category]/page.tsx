@@ -5,6 +5,8 @@ import type { Metadata } from "next";
 import { CATEGORIES, CATEGORY_MAP, isCategorySlug } from "@/data/categories";
 import { CATEGORY_ICONS } from "@/data/category-icons";
 import { LIVE, listJobs } from "@/lib/jobs/source";
+import { boardPage } from "@/lib/jobs/board";
+import { paramGetter } from "@/lib/jobs/query";
 import { computeCategoryMetrics } from "@/lib/job-filters";
 import { formatLpaRange } from "@/lib/format";
 import { JobBoardClient } from "@/components/jobs/JobBoardClient";
@@ -30,13 +32,20 @@ export async function generateMetadata({
   };
 }
 
-export default async function CategoryJobsPage({ params }: { params: Promise<{ category: string }> }) {
+export default async function CategoryJobsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ category: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { category: slug } = await params;
   if (!isCategorySlug(slug)) notFound();
 
   const category = CATEGORY_MAP[slug];
   const ALL_JOBS = await listJobs();
-  const categoryJobs = ALL_JOBS.filter((j) => j.category === slug);
+  // Only this page of results goes to the browser, not every job in the track.
+  const board = await boardPage(paramGetter(await searchParams), category);
   const metrics = computeCategoryMetrics(ALL_JOBS, slug);
   const Icon = CATEGORY_ICONS[slug];
 
@@ -105,7 +114,7 @@ export default async function CategoryJobsPage({ params }: { params: Promise<{ c
       </PageMasthead>
 
       <Suspense fallback={<JobBoardSkeleton />}>
-        <JobBoardClient jobs={categoryJobs} lockedCategory={category} />
+        <JobBoardClient board={board} lockedCategory={category} />
       </Suspense>
     </div>
   );
