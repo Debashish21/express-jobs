@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Maximize2, ScanText } from "lucide-react";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
@@ -17,6 +18,33 @@ import {
 } from "@/components/jobs/JobDetailBody";
 import { jobAgeDays } from "@/lib/job-meta";
 
+type Details = Pick<JobListing, "responsibilities" | "requirements" | "hiringProcess">;
+type DetailsState = { slug: string; details: Details | null; failed: boolean };
+
+/**
+ * A list's jobs are slim (see `JobListing.listOnly`): fetch the rest when one is opened. Returns the
+ * full job, or null while it loads; `failed` when it couldn't be loaded.
+ */
+function useFullJob(job: JobListing | null): { full: JobListing | null; failed: boolean } {
+  const [state, setState] = useState<DetailsState | null>(null);
+  const slug = job?.listOnly ? job.slug : null;
+  useEffect(() => {
+    if (!slug) return;
+    const ctrl = new AbortController();
+    fetch(`/api/jobs/${encodeURIComponent(slug)}`, { signal: ctrl.signal })
+      .then((r) => (r.ok ? (r.json() as Promise<Details>) : Promise.reject(new Error(String(r.status)))))
+      .then((details) => setState({ slug, details, failed: false }))
+      .catch(() => {
+        if (!ctrl.signal.aborted) setState({ slug, details: null, failed: true });
+      });
+    return () => ctrl.abort();
+  }, [slug]);
+  if (!job) return { full: null, failed: false };
+  if (!job.listOnly) return { full: job, failed: false };
+  if (state?.slug !== job.slug) return { full: null, failed: false };
+  return { full: state.details ? { ...job, ...state.details, listOnly: false } : null, failed: state.failed };
+}
+
 /** Quick view of a listing without leaving the board. */
 export function JobDetailDrawer({
   job,
@@ -28,6 +56,7 @@ export function JobDetailDrawer({
   onClose: () => void;
 }) {
   const { resumeSkills } = usePortalState();
+  const { full, failed } = useFullJob(job);
   if (!job) return null;
 
   const matchScore =
@@ -100,7 +129,19 @@ export function JobDetailDrawer({
             <MatchBadge score={matchScore} />
           </div>
         )}
-        <JobDetailBody job={job} />
+        {full ? (
+          <JobDetailBody job={full} />
+        ) : failed ? (
+          <p className="text-[15px] leading-relaxed text-muted">
+            The details didn’t load. Open the full page to see them.
+          </p>
+        ) : (
+          <div aria-busy="true" aria-label="Loading the role details" className="space-y-3">
+            {[92, 80, 86, 64].map((w) => (
+              <div key={w} className="h-4 animate-pulse rounded bg-surface-subtle" style={{ width: `${w}%` }} />
+            ))}
+          </div>
+        )}
         <Link
           href={`/jobs/${job.category}/${job.slug}`}
           className="block text-sm font-medium text-accent-text hover:underline sm:hidden"

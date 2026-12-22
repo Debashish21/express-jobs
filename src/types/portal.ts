@@ -153,6 +153,11 @@ export interface JobListing {
   skills: string[];
   hiringProcess: string[];
   applyUrl: string;
+  /**
+   * True on the slim copy the job lists send to the browser: responsibilities, requirements and
+   * hiring process are left empty there and fetched from /api/jobs/[slug] when the job is opened.
+   */
+  listOnly?: boolean;
 }
 
 export interface JobFilterParams {

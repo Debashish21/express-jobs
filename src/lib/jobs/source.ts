@@ -13,12 +13,16 @@ export const LIVE = process.env.JOBS_SOURCE === "live";
 
 const PAGE = 1000; // Supabase returns at most 1,000 rows per request.
 
-/** Everything a list needs. The description is left out: it's ~5 KB a job and only the job page shows it. */
+/**
+ * What a job list needs to show, filter, search and rank jobs in the browser. The details (duties,
+ * requirements, hiring process, description) are most of the weight and only an opened job shows
+ * them, so they're read per job: on the job page, or from /api/jobs/[slug] for the quick view.
+ */
 const LIST_COLUMNS =
-  "id, slug, title, company, company_stage, category, sub_role, city, raw_location, work_mode, experience_band, " +
+  "id, slug, title, company, company_stage, category, sub_role, city, work_mode, experience_band, " +
   "min_years, max_years, salary, notice, posted_at, first_seen_at, last_seen_at, status, source_system, board_id, " +
-  "source_job_id, source_url, company_domain, summary, responsibilities, requirements, preferred_skills, skills, " +
-  "hiring_process, apply_url";
+  "source_job_id, source_url, company_domain, summary, preferred_skills, skills, apply_url";
+const DETAIL_COLUMNS = `${LIST_COLUMNS}, raw_location, responsibilities, requirements, hiring_process, description_html`;
 
 type JobRow = Record<string, unknown>;
 
@@ -70,9 +74,22 @@ export function rowToListing(r: JobRow): JobListing {
   };
 }
 
-/** Every open job, newest first. Read once per request. */
+/** The slim copy of a job that lists carry (see `listOnly`). */
+export function toListItem(job: JobListing): JobListing {
+  return {
+    ...job,
+    rawLocation: undefined,
+    descriptionHtml: undefined,
+    responsibilities: [],
+    requirements: [],
+    hiringProcess: [],
+    listOnly: true,
+  };
+}
+
+/** Every open job, newest first, slim (see `toListItem`). Read once per request. */
 export const listJobs = cache(async (): Promise<JobListing[]> => {
-  if (!LIVE) return ALL_JOBS;
+  if (!LIVE) return ALL_JOBS.map(toListItem);
   const db = readClient();
   const out: JobListing[] = [];
   for (let from = 0; ; from += PAGE) {
@@ -85,7 +102,7 @@ export const listJobs = cache(async (): Promise<JobListing[]> => {
       .range(from, from + PAGE - 1);
     if (error) throw new Error(`Reading jobs: ${error.message}`);
     const rows = (data ?? []) as unknown as JobRow[];
-    out.push(...rows.map(rowToListing));
+    out.push(...rows.map((r) => toListItem(rowToListing(r))));
     if (rows.length < PAGE) return out;
   }
 });
@@ -94,12 +111,12 @@ export async function jobsByCategory(category: CategorySlug): Promise<JobListing
   return (await listJobs()).filter((j) => j.category === category);
 }
 
-/** One open job with its description, for the job page. */
+/** One open job in full, with its description, for the job page and the quick view. */
 export const jobBySlug = cache(async (slug: string): Promise<JobListing | undefined> => {
   if (!LIVE) return ALL_JOBS.find((j) => j.slug === slug);
   const { data, error } = await readClient()
     .from("jobs")
-    .select(`${LIST_COLUMNS}, description_html`)
+    .select(DETAIL_COLUMNS)
     .eq("status", "open")
     .eq("slug", slug)
     .maybeSingle();

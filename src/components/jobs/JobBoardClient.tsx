@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -11,17 +11,7 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import type {
-  CategoryDefinition,
-  CategorySlug,
-  CompanyStage,
-  ExperienceBand,
-  IndiaCity,
-  JobFilterParams,
-  JobListing,
-  NoticePeriodPolicy,
-  WorkMode,
-} from "@/types/portal";
+import type { CategoryDefinition, JobListing } from "@/types/portal";
 import { CATEGORIES } from "@/data/categories";
 import {
   COMPANY_STAGES,
@@ -33,6 +23,8 @@ import {
   WORK_MODES,
 } from "@/data/india-locations";
 import { computeQuickSkillMatchScore, filterJobs } from "@/lib/job-filters";
+import { PAGE_SIZE, pageNumber, parseJobFilters } from "@/lib/jobs/query";
+import type { BoardData } from "@/lib/jobs/board";
 import { usePortalState } from "@/components/providers/PortalStateProvider";
 import { JobDetailDrawer } from "@/components/jobs/JobDetailDrawer";
 import { JobRow } from "@/components/jobs/JobRow";
@@ -41,7 +33,8 @@ import { Select } from "@/components/ui/Select";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 
 interface JobBoardClientProps {
-  jobs: JobListing[];
+  /** One page of results from the server, for the URL's search and filters. */
+  board: BoardData;
   lockedCategory?: CategoryDefinition;
 }
 
@@ -55,17 +48,6 @@ const FILTER_KEYS = [
   "noticePeriod",
   "postedWithin",
 ] as const;
-
-/** Returns `raw` only if it is one of `allowed`; stale or hand-edited URLs fall back to "all". */
-function pick<T extends string>(
-  raw: string | null,
-  allowed: readonly T[],
-  fallback: T,
-): T {
-  return raw !== null && (allowed as readonly string[]).includes(raw)
-    ? (raw as T)
-    : fallback;
-}
 
 function Field({
   id,
@@ -141,8 +123,6 @@ const QUICK_FILTERS = [
   { label: "Freshers welcome", key: "experience", value: "Intern / Fresher" },
   { label: "Immediate joiners", key: "noticePeriod", value: "Immediate" },
 ] as const;
-
-const PAGE_SIZE = 15;
 
 /** 1 … 4 5 6 … 12: the first, the last, and the pages either side of the current one. */
 function pageList(page: number, count: number): (number | "gap")[] {
@@ -238,7 +218,7 @@ function Pagination({
   );
 }
 
-export function JobBoardClient({ jobs, lockedCategory }: JobBoardClientProps) {
+export function JobBoardClient({ board, lockedCategory }: JobBoardClientProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -249,59 +229,21 @@ export function JobBoardClient({ jobs, lockedCategory }: JobBoardClientProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [query, setQuery] = useState(searchParams.get("q") ?? "");
 
-  const filters: JobFilterParams = useMemo(() => {
-    const rawCat = searchParams.get("category");
-    return {
-      q: searchParams.get("q") ?? "",
-      category: lockedCategory
-        ? lockedCategory.slug
-        : rawCat && CATEGORIES.some((c) => c.slug === rawCat)
-          ? (rawCat as CategorySlug)
-          : "all",
-      subRole: lockedCategory
-        ? pick(searchParams.get("subRole"), lockedCategory.subRoles, "All")
-        : "All",
-      city: pick<IndiaCity | "all">(
-        searchParams.get("city"),
-        INDIA_CITIES,
-        "all",
-      ),
-      workMode: pick<WorkMode | "all">(
-        searchParams.get("workMode"),
-        WORK_MODES,
-        "all",
-      ),
-      experience: pick<ExperienceBand | "all">(
-        searchParams.get("experience"),
-        EXPERIENCE_BANDS,
-        "all",
-      ),
-      companyStage: pick<CompanyStage | "all">(
-        searchParams.get("companyStage"),
-        COMPANY_STAGES,
-        "all",
-      ),
-      noticePeriod: pick<NoticePeriodPolicy | "all">(
-        searchParams.get("noticePeriod"),
-        NOTICE_PERIOD_POLICIES,
-        "all",
-      ),
-      postedWithin: pick(
-        searchParams.get("postedWithin"),
-        POSTED_WITHIN_OPTIONS.map((o) => o.value),
-        "all" as NonNullable<JobFilterParams["postedWithin"]>,
-      ),
-      // Ranking by fit needs a checked resume; without one, fall back quietly.
-      sort: pick(
-        searchParams.get("sort"),
-        SORT_OPTIONS.map((o) => o.value).filter(
-          (v) => v !== "ats-match" || resumeSkills.length > 0,
-        ),
-        "relevance" as NonNullable<JobFilterParams["sort"]>,
-      ),
-    };
-  }, [searchParams, lockedCategory, resumeSkills.length]);
+  // Hidden filters (no job states that data yet, S0.9) come from the server, which sees every job.
+  const { hasStage, hasNotice } = board;
+  const filters = useMemo(
+    () =>
+      parseJobFilters((k) => searchParams.get(k), {
+        lockedCategory,
+        fitAllowed: resumeSkills.length > 0,
+        hasStage,
+        hasNotice,
+      }),
+    [searchParams, lockedCategory, resumeSkills.length, hasStage, hasNotice],
+  );
 
+  // Changing the URL asks the server for the matching page; the list dims until it arrives.
+  const [navigating, startNavigation] = useTransition();
   const updateParams = useCallback(
     (changes: Record<string, string | null>) => {
       const next = new URLSearchParams(searchParams.toString());
@@ -323,7 +265,9 @@ export function JobBoardClient({ jobs, lockedCategory }: JobBoardClientProps) {
         else next.set(key, value);
       }
       const qs = next.toString();
-      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+      startNavigation(() =>
+        router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false }),
+      );
     },
     [pathname, router, searchParams],
   );
@@ -351,17 +295,44 @@ export function JobBoardClient({ jobs, lockedCategory }: JobBoardClientProps) {
     return () => clearTimeout(t);
   }, [query, updateParam]);
 
-  const filteredJobs = useMemo(
-    () => filterJobs(jobs, filters, resumeSkills),
-    [jobs, filters, resumeSkills],
+  // Ranking by resume match happens here, so the resume never leaves the browser: fetch every
+  // matching job (slim) once per search and rank them. Otherwise the server's page is shown as is.
+  const fitMode = filters.sort === "ats-match";
+  const matchQuery = useMemo(() => {
+    const next = new URLSearchParams(searchParams.toString());
+    next.delete("page");
+    next.delete("sort");
+    if (lockedCategory) next.set("track", lockedCategory.slug);
+    return next.toString();
+  }, [searchParams, lockedCategory]);
+  const [fitList, setFitList] = useState<{ query: string; jobs: JobListing[] } | null>(null);
+  useEffect(() => {
+    if (!fitMode) return;
+    const ctrl = new AbortController();
+    fetch(`/api/jobs?${matchQuery}`, { signal: ctrl.signal })
+      .then((r) => (r.ok ? (r.json() as Promise<JobListing[]>) : Promise.reject(new Error(String(r.status)))))
+      .then((jobs) => setFitList({ query: matchQuery, jobs }))
+      .catch(() => {
+        // Keep showing the server's order if ranking can't load.
+      });
+    return () => ctrl.abort();
+  }, [fitMode, matchQuery]);
+  const ranked = useMemo(
+    () =>
+      fitMode && fitList?.query === matchQuery
+        ? filterJobs(fitList.jobs, filters, resumeSkills)
+        : null,
+    [fitMode, fitList, matchQuery, filters, resumeSkills],
   );
 
-  const pageCount = Math.max(1, Math.ceil(filteredJobs.length / PAGE_SIZE));
-  const page = Math.min(
-    pageCount,
-    Math.max(1, Number.parseInt(searchParams.get("page") ?? "1", 10) || 1),
-  );
-  const pageJobs = filteredJobs.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const total = ranked ? ranked.length : board.total;
+  const { page, pageCount } = ranked
+    ? pageNumber(searchParams.get("page"), total)
+    : pageNumber(String(board.page), total);
+  const pageJobs = ranked
+    ? ranked.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+    : board.jobs;
+  const loading = navigating || (fitMode && !ranked);
   const resultsRef = useRef<HTMLDivElement>(null);
   const goToPage = useCallback(
     (next: number) => {
@@ -472,6 +443,7 @@ export function JobBoardClient({ jobs, lockedCategory }: JobBoardClientProps) {
           ]}
         />
       </Field>
+      {hasNotice && (
       <Field label="Notice period you can serve">
         <PillGroup
           label="Notice period"
@@ -486,6 +458,8 @@ export function JobBoardClient({ jobs, lockedCategory }: JobBoardClientProps) {
           ]}
         />
       </Field>
+      )}
+      {hasStage && (
       <Field id="filter-stage" label="Company type">
         <Select
           id="filter-stage"
@@ -500,6 +474,7 @@ export function JobBoardClient({ jobs, lockedCategory }: JobBoardClientProps) {
           ))}
         </Select>
       </Field>
+      )}
       <Field label="Posted">
         <PillGroup
           label="Posted"
@@ -642,7 +617,7 @@ export function JobBoardClient({ jobs, lockedCategory }: JobBoardClientProps) {
             aria-label="Quick filters"
             className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,black_calc(100%-32px),transparent)] [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 sm:[mask-image:none] lg:hidden [&::-webkit-scrollbar]:hidden"
           >
-            {QUICK_FILTERS.map((q) => {
+            {QUICK_FILTERS.filter((q) => q.key !== "noticePeriod" || hasNotice).map((q) => {
               const on =
                 (filters as Record<string, unknown>)[q.key] === q.value;
               return (
@@ -669,9 +644,9 @@ export function JobBoardClient({ jobs, lockedCategory }: JobBoardClientProps) {
           >
             <p className="text-[15px] text-muted" aria-live="polite">
               <span className="font-semibold tabular-nums text-ink">
-                {filteredJobs.length}
+                {total}
               </span>{" "}
-              {filteredJobs.length === 1 ? "role" : "roles"}
+              {total === 1 ? "role" : "roles"}
               {lockedCategory ? ` in ${lockedCategory.shortName}` : ""}
             </p>
             {activeChips.map((chip) => (
@@ -705,7 +680,7 @@ export function JobBoardClient({ jobs, lockedCategory }: JobBoardClientProps) {
             )}
           </div>
 
-          {filteredJobs.length === 0 ? (
+          {total === 0 ? (
             <div className="surface-card px-6 py-14 text-center">
               <Search
                 className="mx-auto size-6 text-faint"
@@ -728,7 +703,10 @@ export function JobBoardClient({ jobs, lockedCategory }: JobBoardClientProps) {
             </div>
           ) : (
             <>
-              <div className="surface-card divide-y divide-line overflow-hidden">
+              <div
+                aria-busy={loading}
+                className={`surface-card divide-y divide-line overflow-hidden transition-opacity duration-150 ${loading ? "opacity-60" : ""}`}
+              >
                 {pageJobs.map((job) => (
                   <JobRow
                     key={job.id}
@@ -747,7 +725,7 @@ export function JobBoardClient({ jobs, lockedCategory }: JobBoardClientProps) {
                 <Pagination
                   page={page}
                   pageCount={pageCount}
-                  total={filteredJobs.length}
+                  total={total}
                   onChange={goToPage}
                 />
               )}
@@ -777,8 +755,8 @@ export function JobBoardClient({ jobs, lockedCategory }: JobBoardClientProps) {
             onClick={() => setFiltersOpen(false)}
             className="press h-12 w-full rounded-full bg-accent text-[15px] font-medium tabular-nums text-accent-ink hover:bg-accent-hover"
           >
-            Show {filteredJobs.length}{" "}
-            {filteredJobs.length === 1 ? "role" : "roles"}
+            Show {total}{" "}
+            {total === 1 ? "role" : "roles"}
           </button>
         }
       >

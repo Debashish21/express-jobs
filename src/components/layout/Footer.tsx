@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Lock } from "lucide-react";
 import { CATEGORIES } from "@/data/categories";
 import { BrandLogo } from "@/components/ui/BrandMark";
+import { LIVE } from "@/lib/jobs/source";
 
 const BROWSE_LINKS = [
   { href: "/jobs", label: "All jobs" },
@@ -10,7 +11,8 @@ const BROWSE_LINKS = [
     label: "Fresher and intern roles",
   },
   { href: "/jobs?workMode=Remote", label: "Remote roles" },
-  { href: "/jobs?noticePeriod=Immediate", label: "Immediate joiners" },
+  // Real listings don't state notice terms yet (S0.9), so this link waits for them.
+  ...(LIVE ? [] : [{ href: "/jobs?noticePeriod=Immediate", label: "Immediate joiners" }]),
   { href: "/ats-scanner", label: "Resume check" },
   { href: "/mcp", label: "Use with AI (MCP)" },
 ];
