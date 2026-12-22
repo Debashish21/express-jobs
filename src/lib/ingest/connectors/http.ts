@@ -54,3 +54,15 @@ export function cleanList(values: Array<string | null | undefined>, except?: str
 export function compact(job: RawJob): RawJob {
   return Object.fromEntries(Object.entries(job).filter(([, v]) => v !== undefined)) as unknown as RawJob;
 }
+
+const DAY_MS = 86_400_000;
+
+/**
+ * Whether a saved job is due for its weekly refresh today. Each job gets a fixed weekday from its id,
+ * so about a seventh of a board is fetched again each day and every saved copy is at most a week old.
+ */
+export function dueForRefresh(sourceJobId: string, today: Date, everyDays = 7): boolean {
+  let h = 0;
+  for (const ch of sourceJobId) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return h % everyDays === Math.floor(today.getTime() / DAY_MS) % everyDays;
+}

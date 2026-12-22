@@ -1,7 +1,7 @@
 // The daily run: npm run ingest (reads .env.local locally; GitHub Actions passes secrets as env).
 import { createAdminClient } from "@/lib/db/admin";
 import { classifyPendingTracks } from "@/lib/ingest/ai-pass";
-import { checkModel, classifyTracks, DEFAULT_MODEL } from "@/lib/ingest/ai-track";
+import { checkModel, classifyTracks, DEFAULT_FALLBACK_MODEL, DEFAULT_MODEL } from "@/lib/ingest/ai-track";
 import { CONNECTORS } from "@/lib/ingest/connectors";
 import { normalise } from "@/lib/ingest/normalise";
 import { createPoliteFetch } from "@/lib/ingest/polite-fetch";
@@ -22,7 +22,9 @@ async function main() {
   const seconds = Math.round((Date.now() - started) / 1000);
   console.log(
     `\nRun ${summary.runId}: ${summary.companies} companies (${summary.ok} ok, ${summary.failed} failed), ` +
-      `${summary.fetched} fetched, ${summary.created} new, ${summary.updated} updated, ${summary.closed} closed, ${seconds}s`,
+      `${summary.fetched} fetched, ${summary.created} new, ${summary.updated} updated, ${summary.unchanged} unchanged, ` +
+      `${summary.closed} closed, ${seconds}s (fetching ${Math.round(summary.fetchMs / 1000)}s, saving ${Math.round(summary.saveMs / 1000)}s, ` +
+      `summed over companies running in parallel)`,
   );
   await aiTracks(store);
 
@@ -39,16 +41,32 @@ async function aiTracks(store: ReturnType<typeof createSupabaseStore>) {
   }
   const model = process.env.GEMINI_MODEL || DEFAULT_MODEL;
   const maxRequests = Number(process.env.GEMINI_MAX_REQUESTS) || 100;
+  const requestsPerMinute = Number(process.env.GEMINI_RPM) || undefined;
   try {
     await checkModel({ apiKey, model });
+    // The backup for when the main model is busy. A missing or retired backup is skipped, not fatal.
+    const fallbackModels: string[] = [];
+    // Unset variables arrive from GitHub as "", so use the default for those; "none" turns the backup off.
+    const fallbackSetting = process.env.GEMINI_FALLBACK_MODEL;
+    const fallback = fallbackSetting === "none" ? "" : fallbackSetting || DEFAULT_FALLBACK_MODEL;
+    if (fallback && fallback !== model) {
+      try {
+        await checkModel({ apiKey, model: fallback });
+        fallbackModels.push(fallback);
+      } catch (err) {
+        console.log(`AI tracks: no backup model (${err instanceof Error ? err.message : err})`);
+      }
+    }
     const started = Date.now();
     const result = await classifyPendingTracks({
       store,
-      classify: (jobs) => classifyTracks(jobs, { apiKey, model, maxRequests, log: (l) => console.log(l) }),
+      classify: (jobs) =>
+        classifyTracks(jobs, { apiKey, model, fallbackModels, maxRequests, requestsPerMinute, log: (l) => console.log(l) }),
       log: (l) => console.log(l),
     });
     console.log(
-      `AI tracks (${model}): ${result.classified} of ${result.pending} waiting jobs decided, ` +
+      `AI tracks (${[model, ...fallbackModels].join(", then ")}): ${result.classified} of ${result.pending} waiting jobs decided ` +
+        `(${result.reused} from earlier answers to the same job), ` +
         `${result.requests} requests, ${Math.round((Date.now() - started) / 1000)}s`,
     );
   } catch (err) {

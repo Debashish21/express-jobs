@@ -44,11 +44,22 @@ export interface RawJob {
 export interface ConnectorContext {
   /** Polite fetch: identifies us, rate-limits per host, times out. */
   fetch: (url: string, init?: RequestInit) => Promise<Response>;
+  /** Today, for the weekly refresh of saved details. Defaults to the real date. */
+  now?: () => Date;
+}
+
+/** What we saved for a job last time: lets a connector skip fetching details that haven't changed. */
+export interface KnownJob {
+  postedAt: string | null;
+  url: string;
+  applyUrl: string | null;
+  descriptionHtml: string | null;
 }
 
 export interface Connector {
   system: AtsSystem;
-  fetchBoard(company: CompanyRecord, ctx: ConnectorContext): Promise<RawJob[]>;
+  /** `known`: the company's saved jobs by source id, when the store provides them. */
+  fetchBoard(company: CompanyRecord, ctx: ConnectorContext, known?: ReadonlyMap<string, KnownJob>): Promise<RawJob[]>;
 }
 
 /**
@@ -82,15 +93,29 @@ export interface RunRecord {
   fetched: number;
   created: number;
   updated: number;
+  /** Seen again with nothing changed: marked as seen, not rewritten. */
+  unchanged: number;
   closed: number;
   error: string | null;
+  /** Time spent fetching the board and saving it. */
+  fetchMs: number;
+  saveMs: number;
 }
 
 /** Everything the run needs from the database. Supabase in production, in memory in tests. */
 export interface IngestStore {
   listCompanies(): Promise<CompanyRecord[]>;
-  /** Insert new jobs and refresh existing ones; every saved job gets `lastSeenAt = seenAt` and is reopened. */
-  saveJobs(company: CompanyRecord, jobs: IngestedJob[], seenAt: string): Promise<{ created: number; updated: number }>;
+  /** The company's saved jobs, for connectors that can skip unchanged details. Optional. */
+  knownJobs?(company: CompanyRecord): Promise<ReadonlyMap<string, KnownJob>>;
+  /**
+   * Insert new jobs and refresh existing ones; every saved job gets `lastSeenAt = seenAt` and is reopened.
+   * Jobs whose content hasn't changed may only be marked as seen (`unchanged`).
+   */
+  saveJobs(
+    company: CompanyRecord,
+    jobs: IngestedJob[],
+    seenAt: string,
+  ): Promise<{ created: number; updated: number; unchanged?: number }>;
   /** Close the company's open jobs not seen in this run (`lastSeenAt < seenAt`). */
   closeMissing(company: CompanyRecord, seenAt: string): Promise<number>;
   recordRun(run: RunRecord): Promise<void>;

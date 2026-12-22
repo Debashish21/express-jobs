@@ -3,11 +3,17 @@ import type { CategorySlug } from "@/types/portal";
 
 /**
  * The AI track step (S0.5): Gemini decides the track for jobs our rules couldn't (see `needsAi`).
- * Free tier, so it is built to be stingy and to fail soft: batches of jobs per request, a gap
- * between requests, a cap per run, and any error just leaves the jobs for the next run.
+ * Free tier, so it is built to be stingy and to fail soft: batches of jobs per request, a per-minute
+ * limit per model, a cap per run, and any error just leaves the jobs for the next run. When a model is
+ * busy it switches to the next one in `fallbackModels` (each model has its own free-tier limits).
  */
 
 export const DEFAULT_MODEL = "gemini-3.5-flash-lite";
+/**
+ * Used when the main model is busy. Scored 2026-12-22 on all six labelled sets (rules + AI): level
+ * with the main model, and 90.0% vs 86.3% on fresh-80b, the one set neither had been tuned on.
+ */
+export const DEFAULT_FALLBACK_MODEL = "gemini-3.1-flash-lite";
 const API = "https://generativelanguage.googleapis.com/v1beta";
 
 /** One job as the AI sees it: public posting text only, never user data. */
@@ -35,10 +41,15 @@ export interface ClassifyResult {
 export interface GeminiOptions {
   apiKey: string;
   model?: string;
+  /** Tried in order when the models before it are busy or over their limit. */
+  fallbackModels?: string[];
   /** Jobs per request. */
   batchSize?: number;
-  /** Gap between requests. 5s keeps us at 12 a minute, under the free tier's 15. */
-  minGapMs?: number;
+  /**
+   * Most requests started in any 60 seconds, per model. The free tier allows 15 for the flash-lite
+   * models; 14 leaves one spare.
+   */
+  requestsPerMinute?: number;
   /** Most requests in one run. The free tier allows 500 a day for the whole project. */
   maxRequests?: number;
   /** Characters of description per job. */
@@ -47,13 +58,18 @@ export interface GeminiOptions {
   timeoutMs?: number;
   fetch?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
+  now?: () => number;
   log?: (line: string) => void;
 }
 
 const ALL = [...CATEGORIES, OTHER_CATEGORY];
 const SLUGS = ALL.map((c) => c.slug);
 
+/** Waits when every model failed: a busy model ("high demand") gives no hint of how long to wait. */
 const RETRY_WAITS_MS = [30_000, 60_000, 120_000];
+/** Longest we honour a "retry in N s" from Google before treating the model as out for this run. */
+const MAX_RETRY_DELAY_MS = 120_000;
+const WINDOW_MS = 60_000;
 
 const sleepFor = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -129,15 +145,14 @@ function headers(apiKey: string) {
   return { "content-type": "application/json", "x-goog-api-key": apiKey };
 }
 
-async function errorText(res: Response): Promise<string> {
-  const body = await res.text().catch(() => "");
+function errorText(status: number, body: string): string {
   try {
     const message = (JSON.parse(body) as { error?: { message?: string } }).error?.message;
-    if (message) return `HTTP ${res.status}: ${message.slice(0, 300)}`;
+    if (message) return `HTTP ${status}: ${message.slice(0, 300)}`;
   } catch {
     // not JSON
   }
-  return `HTTP ${res.status}`;
+  return `HTTP ${status}`;
 }
 
 /**
@@ -154,17 +169,36 @@ export async function checkModel(opts: Pick<GeminiOptions, "apiKey" | "model" | 
   if (res.status === 404) {
     throw new Error(`Gemini model "${model}" not found. Pick a current one in AI Studio and set GEMINI_MODEL.`);
   }
-  if (!res.ok) throw new Error(`Checking Gemini model "${model}": ${await errorText(res)}`);
+  if (!res.ok) throw new Error(`Checking Gemini model "${model}": ${errorText(res.status, await res.text().catch(() => ""))}`);
   const info = (await res.json()) as { supportedGenerationMethods?: string[] };
   if (info.supportedGenerationMethods && !info.supportedGenerationMethods.includes("generateContent")) {
     throw new Error(`Gemini model "${model}" doesn't support generateContent. Set GEMINI_MODEL to a text model.`);
   }
 }
 
-type Attempt = { ok: true; text: string } | { ok: false; retry: boolean; error: string; status: number };
+type Attempt =
+  | { ok: true; text: string }
+  | { ok: false; retry: boolean; error: string; status: number; retryAfterMs: number | null };
 
-async function requestBatch(jobs: TrackInput[], opts: GeminiOptions): Promise<Attempt> {
-  const model = opts.model ?? DEFAULT_MODEL;
+/**
+ * How long Google asks us to wait, from a Retry-After header or the RetryInfo detail of a 429
+ * ({"@type": ".../google.rpc.RetryInfo", "retryDelay": "37s"}).
+ */
+export function retryAfterMs(res: Pick<Response, "headers">, body: string): number | null {
+  const header = Number(res.headers.get("retry-after"));
+  if (Number.isFinite(header) && header > 0) return header * 1000;
+  try {
+    const details = (JSON.parse(body) as { error?: { details?: Array<{ "@type"?: string; retryDelay?: string }> } }).error?.details ?? [];
+    const delay = details.find((d) => d["@type"]?.endsWith("RetryInfo"))?.retryDelay;
+    const seconds = delay ? Number.parseFloat(delay) : NaN;
+    if (Number.isFinite(seconds) && seconds >= 0) return Math.ceil(seconds * 1000);
+  } catch {
+    // not JSON
+  }
+  return null;
+}
+
+async function requestBatch(jobs: TrackInput[], model: string, opts: GeminiOptions): Promise<Attempt> {
   const doFetch = opts.fetch ?? fetch;
   let res: Response;
   try {
@@ -182,53 +216,109 @@ async function requestBatch(jobs: TrackInput[], opts: GeminiOptions): Promise<At
       signal: AbortSignal.timeout(opts.timeoutMs ?? 120_000),
     });
   } catch (err) {
-    return { ok: false, retry: true, status: 0, error: `request failed (${err instanceof Error ? err.message : err})` };
+    return { ok: false, retry: true, status: 0, retryAfterMs: null, error: `request failed (${err instanceof Error ? err.message : err})` };
   }
   if (!res.ok) {
-    return { ok: false, retry: res.status === 429 || res.status >= 500, status: res.status, error: await errorText(res) };
+    const body = await res.text().catch(() => "");
+    return {
+      ok: false,
+      retry: res.status === 429 || res.status >= 500,
+      status: res.status,
+      retryAfterMs: res.status === 429 ? retryAfterMs(res, body) : null,
+      error: errorText(res.status, body),
+    };
   }
   const data = (await res.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }> };
   const text = (data.candidates?.[0]?.content?.parts ?? []).filter((p) => !p.thought).map((p) => p.text ?? "").join("");
   return { ok: true, text };
 }
 
+/**
+ * At most `limit` request starts in any 60 seconds. Waits only when the window is full, so requests
+ * that take a while to answer don't add a pause on top.
+ */
+export function minuteWindow(limit: number, now: () => number, sleep: (ms: number) => Promise<void>) {
+  const starts: number[] = [];
+  return async function take(): Promise<void> {
+    for (;;) {
+      const t = now();
+      while (starts.length && starts[0] <= t - WINDOW_MS) starts.shift();
+      if (starts.length < limit) {
+        starts.push(t);
+        return;
+      }
+      await sleep(starts[0] + WINDOW_MS - t);
+    }
+  };
+}
+
 /** Classifies jobs in batches. Never throws: problems end the run early and are reported in `stopped`. */
 export async function classifyTracks(jobs: TrackInput[], opts: GeminiOptions): Promise<ClassifyResult> {
-  const { batchSize = 20, minGapMs = 5_000, maxRequests = 100, log = () => {} } = opts;
+  const { batchSize = 20, requestsPerMinute = 14, maxRequests = 100, log = () => {} } = opts;
   const sleep = opts.sleep ?? sleepFor;
+  const now = opts.now ?? Date.now;
+  const models = [...new Set([opts.model ?? DEFAULT_MODEL, ...(opts.fallbackModels ?? [])])];
+  const windows = new Map(models.map((m) => [m, minuteWindow(requestsPerMinute, now, sleep)]));
+  /** A model that asked us to wait isn't tried again before this time. */
+  const restUntil = new Map<string, number>();
   const answers = new Map<string, TrackAnswer>();
+  const byModel = new Map<string, number>();
   let requests = 0;
-  let last = -Infinity;
+  // Stay with whichever model last worked; move on only when it fails.
+  let current = 0;
 
-  async function send(batch: TrackInput[]): Promise<Attempt> {
-    const wait = last + minGapMs - Date.now();
-    if (wait > 0) await sleep(wait);
-    requests += 1;
-    const attempt = await requestBatch(batch, opts);
-    last = Date.now();
-    return attempt;
+  const done = (stopped: string | null): ClassifyResult => {
+    if (models.length > 1) log(`Gemini answers by model: ${[...byModel].map(([m, n]) => `${m} ${n}`).join(", ") || "none"}`);
+    return { answers, requests, stopped };
+  };
+
+  /** One pass over the models, starting with the current one. Returns the reply, or the failures. */
+  async function tryModels(batch: TrackInput[]): Promise<{ text: string } | { failures: Array<Attempt & { ok: false }> }> {
+    const failures: Array<Attempt & { ok: false }> = [];
+    for (let k = 0; k < models.length; k += 1) {
+      const i = (current + k) % models.length;
+      const model = models[i];
+      if ((restUntil.get(model) ?? 0) > now()) continue;
+      if (requests >= maxRequests) break;
+      await windows.get(model)!();
+      requests += 1;
+      const attempt = await requestBatch(batch, model, opts);
+      if (attempt.ok) {
+        current = i;
+        byModel.set(model, (byModel.get(model) ?? 0) + 1);
+        return { text: attempt.text };
+      }
+      failures.push(attempt);
+      if (!attempt.retry) return { failures };
+      if (attempt.retryAfterMs !== null) restUntil.set(model, now() + Math.min(attempt.retryAfterMs, MAX_RETRY_DELAY_MS));
+      if (k < models.length - 1) log(`Gemini ${model}: ${attempt.error}; trying the next model`);
+    }
+    return { failures };
   }
 
   for (let i = 0; i < jobs.length; i += batchSize) {
-    if (requests >= maxRequests) {
-      return { answers, requests, stopped: `reached the cap of ${maxRequests} requests for one run` };
-    }
+    if (requests >= maxRequests) return done(`reached the cap of ${maxRequests} requests for one run`);
     const batch = jobs.slice(i, i + batchSize);
-    let attempt = await send(batch);
-    // A busy model ("high demand" is common on the free tier) or the per-minute limit:
-    // wait longer each time. Still failing after that means today is a bad day; the next run retries.
-    for (const wait of RETRY_WAITS_MS) {
-      if (attempt.ok || !attempt.retry || requests >= maxRequests) break;
-      log(`Gemini: ${attempt.error}; retrying in ${wait / 1000}s`);
+    let result = await tryModels(batch);
+    // Every model failed. A rate limit says how long to wait; a busy model ("high demand" is common on
+    // the free tier) doesn't, so wait longer each time. Still failing means a bad day; the next run retries.
+    for (const backoff of RETRY_WAITS_MS) {
+      if ("text" in result) break;
+      const last = result.failures.at(-1);
+      if ((last && !last.retry) || requests >= maxRequests) break;
+      const rested = Math.min(...models.map((m) => restUntil.get(m) ?? 0)) - now();
+      const wait = rested > 0 ? rested : backoff;
+      log(`Gemini: ${last?.error ?? "every model is resting"}; retrying in ${Math.round(wait / 1000)}s`);
       await sleep(wait);
-      attempt = await send(batch);
+      result = await tryModels(batch);
     }
-    if (!attempt.ok) {
-      return { answers, requests, stopped: `Gemini ${attempt.error}` };
+    if (!("text" in result)) {
+      const last = result.failures.at(-1);
+      return done(last ? `Gemini ${last.error}` : `reached the cap of ${maxRequests} requests for one run`);
     }
-    const got = parseTrackAnswers(attempt.text, batch);
+    const got = parseTrackAnswers(result.text, batch);
     if (got.size < batch.length) log(`Gemini: answered ${got.size} of ${batch.length} jobs in one batch; the rest wait for the next run`);
     for (const [id, answer] of got) answers.set(id, answer);
   }
-  return { answers, requests, stopped: null };
+  return done(null);
 }
