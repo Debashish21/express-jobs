@@ -143,7 +143,7 @@ export function JobRow({
               )}
               {showMatch && <MatchBadge score={matchScore} className="ms-auto @3xl:hidden" />}
             </p>
-            <Heading className="mt-1 text-pretty text-[17px] font-semibold leading-[1.3] tracking-[-0.018em] text-ink sm:text-lg">
+            <Heading className="mt-1 text-pretty text-[17px] [overflow-wrap:anywhere] font-semibold leading-[1.3] tracking-[-0.018em] text-ink sm:text-lg">
               <Link
                 href={href}
                 onClick={handleClick}

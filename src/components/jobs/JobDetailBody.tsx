@@ -62,49 +62,77 @@ function SkillGroup({
 
 /** The written part of a listing, shared by the quick-view sheet and the full page. */
 export function JobDetailBody({ job }: { job: JobListing }) {
+  // Real listings often lack some of these; a section only shows when it has something in it.
+  // A skill already required isn't also "nice to have".
+  const niceToHave = job.preferredSkills.filter((s) => !job.skills.includes(s));
+  const hasSkills = job.skills.length > 0 || niceToHave.length > 0;
+  const missingDetail =
+    !job.summary || job.responsibilities.length === 0 || job.requirements.length === 0;
   return (
     <div className="space-y-8">
-      <Section title="About the role">
-        <p className="text-[15px] leading-relaxed text-muted">{job.summary}</p>
-      </Section>
-      <Section title="What you’ll do">
-        <Bullets items={job.responsibilities} />
-      </Section>
-      <Section title="What they’re looking for">
-        <Bullets items={job.requirements} />
-      </Section>
-      <Section title="Skills">
-        <div className="space-y-4">
-          <SkillGroup label="Required" skills={job.skills} strong />
-          {job.preferredSkills.length > 0 && (
-            <SkillGroup label="Nice to have" skills={job.preferredSkills} />
-          )}
-        </div>
-      </Section>
-      <Section title="Hiring process">
-        <ol>
-          {job.hiringProcess.map((stage, i) => {
-            const last = i === job.hiringProcess.length - 1;
-            return (
-              <li key={stage} className="flex gap-3.5">
-                {/* Number and the line down to the next stage, drawn as one column so they always line up. */}
-                <span aria-hidden="true" className="flex flex-col items-center">
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-[12px] font-semibold tabular-nums text-muted">
-                    {i + 1}
+      {job.summary && (
+        <Section title="About the role">
+          <p className="text-[15px] leading-relaxed text-muted">{job.summary}</p>
+        </Section>
+      )}
+      {job.responsibilities.length > 0 && (
+        <Section title="What you’ll do">
+          <Bullets items={job.responsibilities} />
+        </Section>
+      )}
+      {job.requirements.length > 0 && (
+        <Section title="What they’re looking for">
+          <Bullets items={job.requirements} />
+        </Section>
+      )}
+      {hasSkills && (
+        <Section title="Skills">
+          <div className="space-y-4">
+            {job.skills.length > 0 && <SkillGroup label="Required" skills={job.skills} strong />}
+            {niceToHave.length > 0 && <SkillGroup label="Nice to have" skills={niceToHave} />}
+          </div>
+        </Section>
+      )}
+      {missingDetail && job.source.system !== "sample" && (
+        <p className="text-[15px] leading-relaxed text-muted">
+          {job.company}’s own listing has the full description.{" "}
+          <a
+            href={job.source.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-ink underline underline-offset-2 hover:text-accent-text"
+          >
+            Read it on their site
+          </a>
+          .
+        </p>
+      )}
+      {job.hiringProcess.length > 0 && (
+        <Section title="Hiring process">
+          <ol>
+            {job.hiringProcess.map((stage, i) => {
+              const last = i === job.hiringProcess.length - 1;
+              return (
+                <li key={stage} className="flex gap-3.5">
+                  {/* Number and the line down to the next stage, drawn as one column so they always line up. */}
+                  <span aria-hidden="true" className="flex flex-col items-center">
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-[12px] font-semibold tabular-nums text-muted">
+                      {i + 1}
+                    </span>
+                    {!last && <span className="my-1 w-px flex-1 bg-line" />}
                   </span>
-                  {!last && <span className="my-1 w-px flex-1 bg-line" />}
-                </span>
-                <span
-                  className={`min-w-0 pt-[3px] text-[15px] leading-snug text-ink ${last ? "" : "pb-5"}`}
-                >
-                  <span className="sr-only">Stage {i + 1}: </span>
-                  {stage}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      </Section>
+                  <span
+                    className={`min-w-0 pt-[3px] text-[15px] leading-snug text-ink ${last ? "" : "pb-5"}`}
+                  >
+                    <span className="sr-only">Stage {i + 1}: </span>
+                    {stage}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </Section>
+      )}
     </div>
   );
 }

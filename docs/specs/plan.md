@@ -15,7 +15,6 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 
 ## To do
 
-- S0.8 Site on real data: search, filters, job page, trust badge · milestone: B · size: M · features: M4, M6, M8 · owner: Claude · needs: S0.5, S0.6
 - S0.8b Freshness ladder and Fresh stamp · milestone: C · size: S · features: M2, M8 · owner: Claude · needs: S0.6, S0.8
   - Fresh (0–7 days and live today) gets the stamp; Active 8–45; Open a while 46–90; Long-running 90+. No stamp for reposts. Never "Verified".
   - Concepts: https://claude.ai/artifact/N1etPTWu3TFAZ6B4SHfY81 Decided 2026-12-20: concept A, the rubber stamp, wording "FRESH" · "Posted N days ago • Live today"; small "FRESH · Nd" pill in lists.
@@ -33,6 +32,11 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 
 ## In progress
 
+- S0.8 Site on real data: search, filters, job page, trust badge · milestone: B · size: M · features: M4, M6, M8 · owner: Claude · needs: S0.5, S0.6
+  - Started 2026-12-22: /jobs, track pages and job pages read the real open jobs when `JOBS_SOURCE=live` (publishable key, open jobs only). Checked in Chrome against the first real run.
+  - Fixed from that check: job page hides empty sections and links to the company's listing when a section is missing; "About the role" picks the role paragraph, not the company blurb (weak summaries 338 → 245 of 1,971); bullets no longer split mid-sentence (120 → 57 jobs); "no duties found" 1,142 → 571; a skill is never both required and nice to have; median CTC "Not stated" instead of ₹0; no sample pay range in track titles; long underscore titles wrap; the track bar wraps on wide screens so Finance shows.
+  - The text fixes reach the site on the next daily run (fingerprints rewrite changed rows; AI track answers are kept).
+  - Still open: company type and notice filters have no data yet (S0.9); /jobs sends 4.7 MB; duplicates (S0.7); 618 jobs first posted 90+ days ago look new (S0.6, S0.8b).
 - S0.4 Connectors wave 1: Greenhouse, Lever, Ashby, SmartRecruiters · milestone: B · size: M · features: M1 · owner: Claude · needs: S0.1, S0.2, S0.3
   - All four built with contract tests on saved real responses (20 tests). Live check: `npm run connectors:check`.
   - Live run 2026-12-20: 60/60 boards read, 7,522 jobs, 1,976 in India (matches the registry for every company), 100% with description and date. SmartRecruiters took ~13 of the run's 15 min (one description request per job, 1 a second).
@@ -40,7 +44,7 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 - P2 Faster daily run · milestone: B · size: S · owner: Claude · needs: S0.4, S0.5
   - First real run 2026-12-22: 60/60 companies, 1,984 India jobs, 15 min (SmartRecruiters ~13), AI step 268 s (half of it waiting on a busy model).
   - Built: SmartRecruiters reuses saved descriptions (weekly refresh spread over the days); fingerprints so unchanged jobs are only marked as seen; separate track fingerprint so the AI's answer resets only when title, departments or description change; per-minute AI limit instead of a fixed gap, Google's own wait times on rate limits, backup model gemini-3.1-flash-lite when busy (scored level with the main model, 90.0% vs 86.3% on fresh-80b); repeated postings reuse an earlier AI answer; fetch and save timings per company.
-  - Needs migration 20261223000000 applied right after merge, before the next 06:00 run.
+  - Merged 2026-12-22 (PR #3); migration 20261223000000 applied. First run with fingerprints: 60/60, 0 unchanged (expected, every row got its first fingerprint). Check the saving on the 2026-12-23 run.
   - Later (with S0.7): one embedding per job in pgvector for duplicates, nearest-match tracks and search; prompt few-shot examples and bigger batches, kept only if the eval improves.
 - S0.3 Company registry: first 100 companies · milestone: A · size: M · features: M1 · owner: Claude
   - 60 companies with 1,976 India jobs verified and synced to Supabase (27 Greenhouse, 18 SmartRecruiters, 8 Lever, 7 Ashby).

@@ -25,8 +25,13 @@ export const normalise: Normaliser = (raw: RawJob, company: CompanyRecord): Inge
 
   const requirements = sectionItems(sections, "requirements");
   const preferred = sectionItems(sections, "preferred");
-  const preferredSkills = extractCanonicalSkills(preferred.join("\n")).slice(0, MAX_SKILLS);
-  const skills = extractCanonicalSkills(`${title}\n${jobText(sections)}`).slice(0, MAX_SKILLS);
+  // Required skills come from everything but the nice-to-have section; a skill named in both is required.
+  const skills = extractCanonicalSkills(
+    `${title}\n${jobText(sections.filter((s) => s.kind !== "preferred"))}`,
+  ).slice(0, MAX_SKILLS);
+  const preferredSkills = extractCanonicalSkills(preferred.join("\n"))
+    .filter((s) => !skills.includes(s))
+    .slice(0, MAX_SKILLS);
 
   return {
     title,

@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import type { Metadata } from "next";
 import { ArrowRight, ArrowUpRight, ScanText } from "lucide-react";
-import { ALL_JOBS, getJobBySlug, getJobsByCategory } from "@/data/jobs";
+import { ALL_JOBS } from "@/data/jobs";
+import { jobBySlug, jobsByCategory, LIVE } from "@/lib/jobs/source";
 import { CATEGORY_MAP, isCategorySlug } from "@/data/categories";
 import { formatPostedAgo, formatSalary } from "@/lib/format";
 import { SaveJobButton } from "@/components/jobs/SaveJobButton";
@@ -16,6 +17,8 @@ import {
 import { jobAgeDays } from "@/lib/job-meta";
 
 export function generateStaticParams() {
+  // Real jobs change daily, so they're rendered when asked for, not at build time.
+  if (LIVE) return [];
   return ALL_JOBS.map((job) => ({ category: job.category, slug: job.slug }));
 }
 
@@ -25,7 +28,7 @@ export async function generateMetadata({
   params: Promise<{ category: string; slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const job = getJobBySlug(slug);
+  const job = await jobBySlug(slug);
   if (!job) return { title: "Role not found" };
   return {
     title: `${job.title} at ${job.company}, ${job.city}`,
@@ -40,12 +43,12 @@ export default async function JobDetailPage({
 }) {
   const { category: catSlug, slug } = await params;
   if (!isCategorySlug(catSlug)) notFound();
-  const job = getJobBySlug(slug);
+  const job = await jobBySlug(slug);
   if (!job || job.category !== catSlug) notFound();
 
   const category = CATEGORY_MAP[job.category];
   // Closest first: same specialisation, then newest.
-  const related = getJobsByCategory(job.category)
+  const related = (await jobsByCategory(job.category))
     .filter((j) => j.id !== job.id)
     .sort(
       (a, b) =>
@@ -204,7 +207,7 @@ export default async function JobDetailPage({
                         className="mt-0.5 size-9!"
                       />
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[15px] font-medium leading-snug text-ink transition-colors group-hover:text-accent-text">
+                        <span className="block text-[15px] font-medium leading-snug text-ink transition-colors [overflow-wrap:anywhere] group-hover:text-accent-text">
                           {rel.title}
                         </span>
                         <span className="mt-0.5 block truncate text-[13px] text-muted">

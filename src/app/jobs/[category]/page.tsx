@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { CATEGORIES, CATEGORY_MAP, isCategorySlug } from "@/data/categories";
 import { CATEGORY_ICONS } from "@/data/category-icons";
-import { ALL_JOBS, getJobsByCategory } from "@/data/jobs";
+import { LIVE, listJobs } from "@/lib/jobs/source";
 import { computeCategoryMetrics } from "@/lib/job-filters";
 import { formatLpaRange } from "@/lib/format";
 import { JobBoardClient } from "@/components/jobs/JobBoardClient";
@@ -24,7 +24,8 @@ export async function generateMetadata({
   if (!isCategorySlug(category)) return { title: "Track not found" };
   const cat = CATEGORY_MAP[category];
   return {
-    title: `${cat.name} jobs in India (${cat.typicalCtcLabel})`,
+    // The typical-pay range was written for the sample jobs; real listings rarely state pay.
+    title: LIVE ? `${cat.name} jobs in India` : `${cat.name} jobs in India (${cat.typicalCtcLabel})`,
     description: cat.description,
   };
 }
@@ -34,7 +35,8 @@ export default async function CategoryJobsPage({ params }: { params: Promise<{ c
   if (!isCategorySlug(slug)) notFound();
 
   const category = CATEGORY_MAP[slug];
-  const categoryJobs = getJobsByCategory(slug);
+  const ALL_JOBS = await listJobs();
+  const categoryJobs = ALL_JOBS.filter((j) => j.category === slug);
   const metrics = computeCategoryMetrics(ALL_JOBS, slug);
   const Icon = CATEGORY_ICONS[slug];
 
@@ -59,7 +61,9 @@ export default async function CategoryJobsPage({ params }: { params: Promise<{ c
             <div>
               <dt className="text-[13px] text-white/78">Median CTC</dt>
               <dd className="mt-0.5 text-xl font-semibold tabular-nums">
-                {formatLpaRange(metrics.medianMinLpa, metrics.medianMaxLpa)}
+                {metrics.medianMaxLpa > 0
+                  ? formatLpaRange(metrics.medianMinLpa, metrics.medianMaxLpa)
+                  : "Not stated"}
               </dd>
             </div>
             <div>
@@ -83,12 +87,17 @@ export default async function CategoryJobsPage({ params }: { params: Promise<{ c
         </p>
         <TrackNav
           items={[
-            { href: "/jobs", label: "All", count: ALL_JOBS.length, active: false },
+            {
+              href: "/jobs",
+              label: "All",
+              count: ALL_JOBS.length,
+              active: false,
+            },
             ...CATEGORIES.map((c) => ({
               href: `/jobs/${c.slug}`,
               slug: c.slug,
               label: c.shortName,
-              count: getJobsByCategory(c.slug).length,
+              count: ALL_JOBS.filter((j) => j.category === c.slug).length,
               active: c.slug === slug,
             })),
           ]}
