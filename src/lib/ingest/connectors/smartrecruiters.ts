@@ -1,5 +1,5 @@
 import type { ConnectorContext, Connector, RawJob } from "@/lib/ingest/types";
-import { cleanList, compact, dueForRefresh, getJson, toIso } from "./http";
+import { cleanList, compact, dueForRefresh, getJson, sameInstant, toIso } from "./http";
 
 interface SrLocation {
   city?: string;
@@ -88,7 +88,7 @@ export const smartrecruiters: Connector = {
     for (const p of postings) {
       const postedAt = toIso(p.releasedDate);
       const saved = known?.get(p.id);
-      const reuse = saved?.descriptionHtml && saved.postedAt === postedAt && !dueForRefresh(p.id, today) ? saved : undefined;
+      const reuse = saved?.descriptionHtml && sameInstant(saved.postedAt, postedAt) && !dueForRefresh(p.id, today) ? saved : undefined;
       const detail = reuse ? null : await fetchDetail(ctx, company.boardId, p.id);
       const loc = detail?.location ?? p.location;
       const identifier = p.company?.identifier ?? company.boardId;

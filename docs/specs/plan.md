@@ -19,15 +19,26 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
   - Fresh (0–7 days and live today) gets the stamp; Active 8–45; Open a while 46–90; Long-running 90+. No stamp for reposts. Never "Verified".
   - Concepts: https://claude.ai/artifact/N1etPTWu3TFAZ6B4SHfY81 Decided 2026-12-20: concept A, the rubber stamp, wording "FRESH" · "Posted N days ago • Live today"; small "FRESH · Nd" pill in lists.
 - S0.6 Liveness and freshness · milestone: C · size: S · features: M2 · owner: Claude · needs: S0.4
-- S0.7 Deduplication · milestone: C · size: S · features: M3 · owner: Claude · needs: S0.5
+- S0.7 Deduplication · milestone: C · size: S · features: M3 · owner: Claude · needs: S0.5, P4
+- P4 One meaning vector (embedding) per job · milestone: C · size: M · owner: Claude · needs: P2
+  - A small open model on the GitHub runner, stored in Supabase with pgvector; each job embedded once (the fingerprint says when it changed).
+  - One vector serves four features: duplicates and reposts with reworded titles (S0.7); nearest-match tracks from our ~530 labelled jobs, so only unclear jobs go to Gemini; "jobs like this" and meaning-based search (S0.8); résumé matching (S0.11).
+- P3 Tighter AI prompt · milestone: C · size: S · owner: Claude · needs: P2
+  - Track list and guide as Gemini's fixed system instruction instead of repeated in every message; 8–10 hard labelled examples (Bosch V&V, solutions engineers, AI-company generalists); try 40 jobs per request instead of 20.
+  - Each step stays only if it scores better on the labelled sets.
 - S0.12 Quality report (internal page) · milestone: C · size: S · owner: Claude · needs: S0.6, S0.7
 - S0.10 Connectors wave 2: Keka, Zoho, careers pages · milestone: D · size: L · features: M1 · owner: Claude · needs: S0.4
 - S0.9 Salary and notice extraction with labels · milestone: D · size: M · features: M5 · owner: Claude · needs: S0.5
+  - One AI pass: extend the track request to return track, salary and notice together; a second pass would double our requests.
 - S0.3b Company registry to 400+ · milestone: D · size: M · features: M1 · owner: Claude · needs: S0.3
+- P6 Board reads at scale · milestone: D · size: S · owner: Claude · needs: S0.8
+  - The server reads every open job per request and filters in memory. Before ~10,000 jobs, cache that list or move filtering and paging into the database.
 - S0.11 Fit check and MCP on real listings · milestone: E · size: S · features: M7 · owner: Claude · needs: S0.8
 - S0.14 Beta programme: invites, feedback, trust survey · milestone: E · size: S · owner: You · needs: S0.8
 - T2 Track accuracy v2: a stronger model · milestone: E · size: S · owner: Claude · needs: S0.8
   - Once there are users: try a stronger (paid) model for all jobs, label a fresh batch and aim for 90%+. No "wrong track?" link on the site (decided 2026-12-22: it would make the site look unsure).
+- P5 Small local track model trained on the AI's answers · milestone: E · size: M · owner: Claude · needs: P4, T2
+  - Every Gemini answer becomes training data; a tiny model on the runner handles most jobs instantly with no rate limits, and Gemini sees only the hard cases.
 - E1 Remove the 60 sample jobs · milestone: E · size: S · owner: Claude · needs: S0.8, S0.10
 
 ## In progress
@@ -38,7 +49,7 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
   - The text fixes reach the site on the next daily run (fingerprints rewrite changed rows; AI track answers are kept).
   - Paging: the server filters and sends one page of 15 (/jobs 4.77 MB → ~230 KB in dev). Lists carry slim jobs; the quick view fetches duties and requirements from /api/jobs/[slug]. "Best resume match" fetches the filtered list from /api/jobs and ranks it in the browser, so the resume never leaves it.
   - Company type and notice filters (and the "Immediate joiners" links) are hidden until some job has that data (S0.9); old links with those filters are ignored.
-  - Still open: duplicates (S0.7); 618 jobs first posted 90+ days ago look new (S0.6, S0.8b); the server reads every open job per request, so cache it or move filtering into the database before ~10,000 jobs (milestone D).
+  - Still open: duplicates (S0.7); the list already sorts and labels by the company's posted date, but whether a 90+ day job is still live waits on S0.6 and the Fresh stamp on S0.8b; board reads at scale (P6).
 - S0.4 Connectors wave 1: Greenhouse, Lever, Ashby, SmartRecruiters · milestone: B · size: M · features: M1 · owner: Claude · needs: S0.1, S0.2, S0.3
   - All four built with contract tests on saved real responses (20 tests). Live check: `npm run connectors:check`.
   - Live run 2026-12-20: 60/60 boards read, 7,522 jobs, 1,976 in India (matches the registry for every company), 100% with description and date. SmartRecruiters took ~13 of the run's 15 min (one description request per job, 1 a second).
@@ -47,7 +58,9 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
   - First real run 2026-12-22: 60/60 companies, 1,984 India jobs, 15 min (SmartRecruiters ~13), AI step 268 s (half of it waiting on a busy model).
   - Built: SmartRecruiters reuses saved descriptions (weekly refresh spread over the days); fingerprints so unchanged jobs are only marked as seen; separate track fingerprint so the AI's answer resets only when title, departments or description change; per-minute AI limit instead of a fixed gap, Google's own wait times on rate limits, backup model gemini-3.1-flash-lite when busy (scored level with the main model, 90.0% vs 86.3% on fresh-80b); repeated postings reuse an earlier AI answer; fetch and save timings per company.
   - Merged 2026-12-22 (PR #3); migration 20261223000000 applied. First run with fingerprints: 60/60, 0 unchanged (expected, every row got its first fingerprint). Check the saving on the 2026-12-23 run.
-  - Later (with S0.7): one embedding per job in pgvector for duplicates, nearest-match tracks and search; prompt few-shot examples and bigger batches, kept only if the eval improves.
+  - Fixed 2026-12-22: SmartRecruiters reuse never kicked in (saved dates come back from the database as "…+00:00", the source sends "…Z", and they were compared as text), so every description was still downloaded (Bosch 906 s). Now compared as moments; on 13 real boards, 7 of 62 descriptions downloaded (the weekly refresh). Expect ~125 a day instead of ~880.
+  - Safety: closing is held when a board suddenly lists none, or under half of 20+, of a company's open jobs (likely a broken list); the run says so. Last run's real closings (Bosch 6, Swiggy 5) are well under it.
+  - Rest of the speed plan is on its own cards: P3 prompt, P4 embeddings, P5 local model, one AI pass (S0.9 note), P6 board reads at scale.
 - S0.3 Company registry: first 100 companies · milestone: A · size: M · features: M1 · owner: Claude
   - 60 companies with 1,976 India jobs verified and synced to Supabase (27 Greenhouse, 18 SmartRecruiters, 8 Lever, 7 Ashby).
   - Name guessing finds about 1 in 6. Careers-page check (fixed to 8 at a time) finds the rest: Razorpay on Greenhouse under a long board name; 7 on Keka, 3 on Zoho Recruit for wave 2; Darwinbox 14 (parked), Workday 12 (waiting on legal).

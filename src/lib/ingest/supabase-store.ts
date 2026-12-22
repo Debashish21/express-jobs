@@ -222,6 +222,16 @@ export function createSupabaseStore(db: SupabaseClient): IngestStore & TrackStor
       return { created: plan.created, updated: plan.updated, unchanged: plan.touch.length };
     },
 
+    async countOpen(company) {
+      const { count, error } = await db
+        .from("jobs")
+        .select("id", { count: "exact", head: true })
+        .eq("company_id", company.id)
+        .eq("status", "open");
+      if (error) throw new Error(`Counting open jobs: ${error.message}`);
+      return count ?? 0;
+    },
+
     async closeMissing(company, seenAt) {
       const closed = check(
         await db

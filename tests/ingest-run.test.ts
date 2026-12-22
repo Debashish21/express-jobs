@@ -43,6 +43,9 @@ function memoryStore(companies: CompanyRecord[]) {
       }
       return closed;
     },
+    async countOpen(company) {
+      return [...jobs.values()].filter((j) => j.companyId === company.id && j.status === "open").length;
+    },
     async recordRun(run) { runs.push(run); },
   };
   return { store, jobs, runs };
@@ -118,6 +121,27 @@ describe("runIngest", () => {
     expect(summary).toMatchObject({ ok: 0, failed: 1, closed: 0 });
     expect(jobs.get("c1:1")!.status).toBe("open");
     expect(runs.at(-1)).toMatchObject({ ok: false, error: "503 Service Unavailable" });
+  });
+
+  it("holds closing when a board suddenly lists none, or under half, of a company's jobs", async () => {
+    const { store, jobs, runs } = memoryStore([ACME]);
+    const now = tickingClock();
+    const all = Array.from({ length: 30 }, (_, i) => raw(String(i)));
+    const boards: Record<string, RawJob[]> = { acme: all };
+    const connectors = { greenhouse: boardConnector("greenhouse", boards) };
+    await runIngest({ store, connectors, normalise: passThrough, ctx, now });
+
+    boards.acme = all.slice(0, 5); // 5 of 30: more likely a broken list than 25 jobs closed overnight
+    const held = await runIngest({ store, connectors, normalise: passThrough, ctx, now });
+    expect(held).toMatchObject({ ok: 1, closed: 0 });
+    expect([...jobs.values()].filter((j) => j.status === "open")).toHaveLength(30);
+    expect(runs.at(-1)!.error).toMatch(/Closing held: the board listed 5 India jobs, we had 30 open/);
+
+    boards.acme = [];
+    expect(await runIngest({ store, connectors, normalise: passThrough, ctx, now })).toMatchObject({ closed: 0 });
+
+    boards.acme = all.slice(0, 20); // a normal day: 10 of 30 gone
+    expect(await runIngest({ store, connectors, normalise: passThrough, ctx, now })).toMatchObject({ closed: 10 });
   });
 
   it("keeps going when one company fails, and logs a missing connector", async () => {
