@@ -18,8 +18,8 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 - S0.8b Freshness ladder and Fresh stamp · milestone: C · size: S · features: M2, M8 · owner: Claude · needs: S0.6, S0.8
   - Fresh (0–7 days and live today) gets the stamp; Active 8–45; Open a while 46–90; Long-running 90+. No stamp for reposts. Never "Verified".
   - Concepts: https://claude.ai/artifact/N1etPTWu3TFAZ6B4SHfY81 Decided 2026-12-20: concept A, the rubber stamp, wording "FRESH" · "Posted N days ago • Live today"; small "FRESH · Nd" pill in lists.
-- S0.6 Liveness and freshness · milestone: C · size: S · features: M2 · owner: Claude · needs: S0.4
 - S0.7 Deduplication · milestone: C · size: S · features: M3 · owner: Claude · needs: S0.5, P4
+  - Reposts: Bosch re-publishes jobs under a new number (the old one closes, the new one opens the same day, the old link opens the new posting). Treat as a repost, not a new job; S0.8b gives reposts no Fresh stamp.
 - P4 One meaning vector (embedding) per job · milestone: C · size: M · owner: Claude · needs: P2
   - A small open model on the GitHub runner, stored in Supabase with pgvector; each job embedded once (the fingerprint says when it changed).
   - One vector serves four features: duplicates and reposts with reworded titles (S0.7); nearest-match tracks from our ~530 labelled jobs, so only unclear jobs go to Gemini; "jobs like this" and meaning-based search (S0.8); résumé matching (S0.11).
@@ -27,6 +27,7 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
   - Track list and guide as Gemini's fixed system instruction instead of repeated in every message; 8–10 hard labelled examples (Bosch V&V, solutions engineers, AI-company generalists); try 40 jobs per request instead of 20.
   - Each step stays only if it scores better on the labelled sets.
 - S0.12 Quality report (internal page) · milestone: C · size: S · owner: Claude · needs: S0.6, S0.7
+  - Daily dead-link rate from `link_checks`; open jobs unseen in 24 h. Also flag junk postings: some SmartRecruiters boards list test jobs (Whatfix "test", Unacademy "test-jerin").
 - S0.10 Connectors wave 2: Keka, Zoho, careers pages · milestone: D · size: L · features: M1 · owner: Claude · needs: S0.4
 - S0.9 Salary and notice extraction with labels · milestone: D · size: M · features: M5 · owner: Claude · needs: S0.5
   - One AI pass: extend the track request to return track, salary and notice together; a second pass would double our requests.
@@ -43,6 +44,11 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 
 ## In progress
 
+- S0.6 Liveness and freshness · milestone: C · size: S · features: M2 · owner: Claude · needs: S0.4
+  - Built 2026-12-22: a closed job's page stays up 7 days ("This job closed on 22 Dec 2026", no apply or fit-check buttons, hidden from search engines), then it's gone; every job page and quick view says "From Stripe's Greenhouse board · stripe.com · Checked 5 h ago"; job pages re-render at most every 5 min (they were cached until the next deploy, so a closed job could look open).
+  - Daily link check after the run (`npm run links:check`): 50 random open jobs opened the way a visitor would, saved to `link_checks`; the log prints the dead-link rate and how many open jobs weren't seen in 24 h. Measures only, never closes jobs or fails the run.
+  - Checked on real links: of 45 jobs the run had just closed, all 39 really gone were caught (Greenhouse sends them back to the board, Lever and Ashby 404, SmartRecruiters says "This job has expired"); the other 6 were Bosch reposts under a new number. First check of 50 open jobs: 49 live, 0 dead, 1 unsure (Coinbase blocks automated checks); 0 of 1,959 open jobs unseen in 24 h.
+  - Careers-page sources (re-fetch each job) come with S0.10. Done when: 7 days in a row under 2% dead and every open job seen within 24 h. Needs migration 20261224000000_liveness after merge.
 - S0.8 Site on real data: search, filters, job page, trust badge · milestone: B · size: M · features: M4, M6, M8 · owner: Claude · needs: S0.5, S0.6
   - Started 2026-12-22: /jobs, track pages and job pages read the real open jobs when `JOBS_SOURCE=live` (publishable key, open jobs only). Checked in Chrome against the first real run.
   - Fixed from that check: job page hides empty sections and links to the company's listing when a section is missing; "About the role" picks the role paragraph, not the company blurb (weak summaries 338 → 245 of 1,971); bullets no longer split mid-sentence (120 → 57 jobs); "no duties found" 1,142 → 571; a skill is never both required and nice to have; median CTC "Not stated" instead of ₹0; no sample pay range in track titles; long underscore titles wrap; the track bar wraps on wide screens so Finance shows.
@@ -60,6 +66,7 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
   - Merged 2026-12-22 (PR #3); migration 20261223000000 applied. First run with fingerprints: 60/60, 0 unchanged (expected, every row got its first fingerprint). Check the saving on the 2026-12-23 run.
   - Fixed 2026-12-22: SmartRecruiters reuse never kicked in (saved dates come back from the database as "…+00:00", the source sends "…Z", and they were compared as text), so every description was still downloaded (Bosch 906 s). Now compared as moments; on 13 real boards, 7 of 62 descriptions downloaded (the weekly refresh). Expect ~125 a day instead of ~880.
   - Safety: closing is held when a board suddenly lists none, or under half of 20+, of a company's open jobs (likely a broken list); the run says so. Last run's real closings (Bosch 6, Swiggy 5) are well under it.
+  - Manual run 2026-12-22 after PR #6: 60/60, 159 s in all (was 916 s); Bosch fetch 150 s (was 906 s), Swiggy 68 s; 1,473 rows rewritten once for the new description text, 475 unchanged, 24 closed, no closing held. AI: 3 waiting jobs, 48 s (3.5 busy, 3.1 answered). Site data now shows the text fixes. Next check: the 2026-12-23 run should be mostly unchanged.
   - Rest of the speed plan is on its own cards: P3 prompt, P4 embeddings, P5 local model, one AI pass (S0.9 note), P6 board reads at scale.
 - S0.3 Company registry: first 100 companies · milestone: A · size: M · features: M1 · owner: Claude
   - 60 companies with 1,976 India jobs verified and synced to Supabase (27 Greenhouse, 18 SmartRecruiters, 8 Lever, 7 Ashby).
