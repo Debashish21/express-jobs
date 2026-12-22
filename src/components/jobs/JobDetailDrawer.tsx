@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, Maximize2, ScanText } from "lucide-react";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { formatPostedAgo } from "@/lib/format";
+import { TrustLine } from "@/components/jobs/TrustLine";
 import type { JobListing } from "@/types/portal";
 import { usePortalState } from "@/components/providers/PortalStateProvider";
 import { computeQuickSkillMatchScore } from "@/lib/job-filters";
@@ -122,7 +123,10 @@ export function JobDetailDrawer({
       }
     >
       <div className="space-y-6 px-5 py-5">
-        <JobFacts facts={jobFacts(job)} />
+        <div className="space-y-3">
+          <JobFacts facts={jobFacts(job)} />
+          <TrustLine job={job} />
+        </div>
         {matchScore !== null && matchScore > 0 && (
           <div className="flex items-center justify-between rounded-xl bg-surface-subtle px-4 py-3 text-sm">
             <span className="text-muted">Your resume against this role</span>

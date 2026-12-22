@@ -15,6 +15,11 @@ import {
   jobFacts,
 } from "@/components/jobs/JobDetailBody";
 import { jobAgeDays } from "@/lib/job-meta";
+import { TrustLine } from "@/components/jobs/TrustLine";
+import { closedOnDate, sourceLine } from "@/lib/liveness";
+
+// Real jobs open and close daily: render each page again at most every 5 minutes, never keep it for good.
+export const revalidate = 300;
 
 export function generateStaticParams() {
   // Real jobs change daily, so they're rendered when asked for, not at build time.
@@ -30,9 +35,12 @@ export async function generateMetadata({
   const { slug } = await params;
   const job = await jobBySlug(slug);
   if (!job) return { title: "Role not found" };
+  const closed = job.status === "closed";
   return {
-    title: `${job.title} at ${job.company}, ${job.city}`,
+    title: `${closed ? "Closed: " : ""}${job.title} at ${job.company}, ${job.city}`,
     description: job.salary ? `${formatSalary(job.salary)}. ${job.summary}` : job.summary,
+    // A closed job's page stays up a week for people who saved or shared it; search engines should drop it.
+    ...(closed && { robots: { index: false } }),
   };
 }
 
@@ -47,6 +55,7 @@ export default async function JobDetailPage({
   if (!job || job.category !== catSlug) notFound();
 
   const category = CATEGORY_MAP[job.category];
+  const closed = job.status === "closed";
   // Closest first: same specialisation, then newest.
   const related = (await jobsByCategory(job.category))
     .filter((j) => j.id !== job.id)
@@ -103,12 +112,14 @@ export default async function JobDetailPage({
 
   return (
     <div className="bg-bg">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
-        }}
-      />
+      {!closed && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+          }}
+        />
+      )}
 
       <PageMasthead
         crumbs={[
@@ -136,6 +147,29 @@ export default async function JobDetailPage({
         <div className="mt-7">
           <JobFacts facts={jobFacts(job)} tone="dark" />
         </div>
+        {closed ? (
+          <div
+            role="status"
+            className="mt-6 max-w-2xl rounded-2xl border border-white/20 bg-white/10 px-5 py-4"
+          >
+            <p className="text-[15px] font-semibold text-white">
+              This job closed{job.closedAt ? ` on ${closedOnDate(job.closedAt)}` : ""}.
+            </p>
+            <p className="mt-1 text-sm leading-relaxed text-white/75">
+              {sourceLine(job).replace(/^From /, "It’s no longer on ")}, so it
+              can&rsquo;t be applied for. We keep this page for a week after a
+              job closes.
+            </p>
+            <Link
+              href={`/jobs/${category.slug}`}
+              className="press mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-sm font-medium text-ink hover:bg-white/90"
+            >
+              See open {category.shortName} roles
+              <ArrowRight className="size-4" strokeWidth={2} aria-hidden="true" />
+            </Link>
+          </div>
+        ) : (
+        <>
         <div className="mt-6 hidden flex-wrap items-center gap-3 sm:flex">
           <a
             href={job.applyUrl}
@@ -168,6 +202,9 @@ export default async function JobDetailPage({
             tone="dark"
           />
         </div>
+        <TrustLine job={job} tone="dark" className="mt-4" />
+        </>
+        )}
       </PageMasthead>
 
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
@@ -248,6 +285,7 @@ export default async function JobDetailPage({
       </div>
 
       {/* Phones: keep the apply path one tap away while reading. */}
+      {!closed && (
       <div className="no-print sticky bottom-0 z-30 border-t border-line bg-[color-mix(in_oklch,var(--surface),transparent_6%)] px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl sm:hidden">
         <div className="flex items-center gap-2">
           <SaveJobButton jobId={job.id} jobTitle={job.title} />
@@ -277,6 +315,7 @@ export default async function JobDetailPage({
           </a>
         </div>
       </div>
+      )}
     </div>
   );
 }

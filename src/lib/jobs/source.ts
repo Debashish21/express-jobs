@@ -2,6 +2,7 @@ import { cache } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { ALL_JOBS } from "@/data/jobs";
 import type { CategorySlug, JobListing } from "@/types/portal";
+import { CLOSED_PAGE_DAYS } from "@/lib/liveness";
 
 /**
  * Where the job pages get their jobs. The 60 sample jobs by default; the real jobs in Supabase when
@@ -22,7 +23,7 @@ const LIST_COLUMNS =
   "id, slug, title, company, company_stage, category, sub_role, city, work_mode, experience_band, " +
   "min_years, max_years, salary, notice, posted_at, first_seen_at, last_seen_at, status, source_system, board_id, " +
   "source_job_id, source_url, company_domain, summary, preferred_skills, skills, apply_url";
-const DETAIL_COLUMNS = `${LIST_COLUMNS}, raw_location, responsibilities, requirements, hiring_process, description_html`;
+const DETAIL_COLUMNS = `${LIST_COLUMNS}, closed_at, raw_location, responsibilities, requirements, hiring_process, description_html`;
 
 type JobRow = Record<string, unknown>;
 
@@ -30,7 +31,7 @@ function readClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) throw new Error("JOBS_SOURCE=live needs NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
-  // The publishable key: row-level security lets it read open jobs only.
+  // The publishable key: row-level security lets it read open jobs, and jobs closed in the last 7 days.
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
@@ -55,6 +56,7 @@ export function rowToListing(r: JobRow): JobListing {
     firstSeenAt: String(r.first_seen_at),
     lastSeenAt: String(r.last_seen_at),
     status: r.status as JobListing["status"],
+    closedAt: (r.closed_at as string | null) ?? null,
     source: {
       system: r.source_system as JobListing["source"]["system"],
       boardId: String(r.board_id),
@@ -111,14 +113,18 @@ export async function jobsByCategory(category: CategorySlug): Promise<JobListing
   return (await listJobs()).filter((j) => j.category === category);
 }
 
-/** One open job in full, with its description, for the job page and the quick view. */
+/**
+ * One job in full, with its description, for the job page and the quick view: an open job, or one that
+ * closed in the last 7 days (its page says so and has no apply button). Older closed jobs are not found.
+ */
 export const jobBySlug = cache(async (slug: string): Promise<JobListing | undefined> => {
   if (!LIVE) return ALL_JOBS.find((j) => j.slug === slug);
+  const since = new Date(Date.now() - CLOSED_PAGE_DAYS * 86_400_000).toISOString();
   const { data, error } = await readClient()
     .from("jobs")
     .select(DETAIL_COLUMNS)
-    .eq("status", "open")
     .eq("slug", slug)
+    .or(`status.eq.open,closed_at.gt.${since}`)
     .maybeSingle();
   if (error) throw new Error(`Reading job ${slug}: ${error.message}`);
   return data ? rowToListing(data as unknown as JobRow) : undefined;

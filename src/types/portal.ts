@@ -140,6 +140,8 @@ export interface JobListing {
   firstSeenAt: string;
   lastSeenAt: string;
   status: JobStatus;
+  /** When our run found the job gone from the company's board; its page stays up 7 days after. */
+  closedAt?: string | null;
   source: JobSource;
   /** The location exactly as the source wrote it. */
   rawLocation?: string;

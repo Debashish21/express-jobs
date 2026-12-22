@@ -16,6 +16,7 @@
     "registry:sync": "tsx --use-system-ca --env-file-if-exists=.env.local scripts/registry/sync.ts",
     "registry:detect": "tsx --use-system-ca scripts/registry/detect.ts",
     "connectors:check": "tsx --use-system-ca scripts/check-connectors.ts",
+    "links:check": "tsx --use-system-ca --env-file-if-exists=.env.local scripts/check-links.ts",
     "tracks:eval": "tsx --use-system-ca --env-file-if-exists=.env.local scripts/eval-tracks.ts"
   },
   "dependencies": {
