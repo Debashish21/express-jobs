@@ -28,6 +28,14 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
   - Each step stays only if it scores better on the labelled sets.
 - S0.12 Quality report (internal page) · milestone: C · size: S · owner: Claude · needs: S0.6, S0.7
   - Daily dead-link rate from `link_checks`; open jobs unseen in 24 h. Also flag junk postings: some SmartRecruiters boards list test jobs (Whatfix "test", Unacademy "test-jerin").
+- B1 Listing text: leftover clean-up · milestone: C · size: S · owner: Claude · needs: S0.5
+  - A short line that mentions experience or skills is taken for a heading ("Good hands-on experience in C++"), so the next lines land in the wrong section.
+  - When a heading is glued in front of the role paragraph ("Technical Skills:The Software Architect will…"), that paragraph counts as requirements and the job gets no summary (8 Bosch jobs).
+  - A single glued word in a line is left as it is on purpose (could be a product name); some remain.
+  - Still after PR #8: ~216 jobs with no summary, 478 with no duties found, 206 with no requirements (of 1,959). The page hides empty sections and links to the company's listing.
+  - Drop test postings (Whatfix "test", Unacademy "test-jerin", Instahyre "Test job description") instead of listing them.
+- P7 GitHub Actions on current versions · milestone: B · size: S · owner: Claude
+  - The daily run warns that actions/checkout@v4 and actions/setup-node@v4 target the deprecated Node 20 (GitHub forces them onto Node 24 for now). Move both to their Node 24 releases.
 - S0.10 Connectors wave 2: Keka, Zoho, careers pages · milestone: D · size: L · features: M1 · owner: Claude · needs: S0.4
 - S0.9 Salary and notice extraction with labels · milestone: D · size: M · features: M5 · owner: Claude · needs: S0.5
   - One AI pass: extend the track request to return track, salary and notice together; a second pass would double our requests.
@@ -57,6 +65,8 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
   - Company type and notice filters (and the "Immediate joiners" links) are hidden until some job has that data (S0.9); old links with those filters are ignored.
   - Run-together text (2026-12-22): some listings arrive with their line breaks stripped at the source (Bosch on SmartRecruiters mostly: "Location: BangaloreKey Tasks:Responsible … componentBuild …"). The normaliser splits them back into lines at glued words, leaving product names alone (ServiceNow, PowerPoint, CodeBuild, MSBuild). On the 1,959 open jobs: 163 change; glued summaries 19 → 0, glued list items 9 → 0, no duties found 570 → 478. Reaches the site on the next daily run.
   - Still open: duplicates (S0.7); the list already sorts and labels by the company's posted date, but whether a 90+ day job is still live waits on S0.6 and the Fresh stamp on S0.8b; board reads at scale (P6).
+  - Still on the 60 sample jobs: home page (hero search, featured jobs, city search, career sentence builder, Ask AI), navbar search, saved-jobs drawer, resume check with `?job=`, interview prep, and the MCP server (S0.11). Switching these over is the rest of S0.8.
+  - Offered, not built: `npm run dev:live` and `JOBS_SOURCE` documented in `.env.example`, so real data is one command locally (today: `JOBS_SOURCE=live NODE_OPTIONS=--use-system-ca npx next dev`).
 - S0.4 Connectors wave 1: Greenhouse, Lever, Ashby, SmartRecruiters · milestone: B · size: M · features: M1 · owner: Claude · needs: S0.1, S0.2, S0.3
   - All four built with contract tests on saved real responses (20 tests). Live check: `npm run connectors:check`.
   - Live run 2026-12-20: 60/60 boards read, 7,522 jobs, 1,976 in India (matches the registry for every company), 100% with description and date. SmartRecruiters took ~13 of the run's 15 min (one description request per job, 1 a second).
@@ -68,6 +78,7 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
   - Fixed 2026-12-22: SmartRecruiters reuse never kicked in (saved dates come back from the database as "…+00:00", the source sends "…Z", and they were compared as text), so every description was still downloaded (Bosch 906 s). Now compared as moments; on 13 real boards, 7 of 62 descriptions downloaded (the weekly refresh). Expect ~125 a day instead of ~880.
   - Safety: closing is held when a board suddenly lists none, or under half of 20+, of a company's open jobs (likely a broken list); the run says so. Last run's real closings (Bosch 6, Swiggy 5) are well under it.
   - Manual run 2026-12-22 after PR #6: 60/60, 159 s in all (was 916 s); Bosch fetch 150 s (was 906 s), Swiggy 68 s; 1,473 rows rewritten once for the new description text, 475 unchanged, 24 closed, no closing held. AI: 3 waiting jobs, 48 s (3.5 busy, 3.1 answered). Site data now shows the text fixes. Next check: the 2026-12-23 run should be mostly unchanged.
+  - Next check, the 2026-12-23 06:00 run: whole run ~2–3 min; most jobs "unchanged" except ~163 rewritten once for the run-together text fix (PR #8); the first saved link check (S0.6) on the run's summary page.
   - Rest of the speed plan is on its own cards: P3 prompt, P4 embeddings, P5 local model, one AI pass (S0.9 note), P6 board reads at scale.
 - S0.3 Company registry: first 100 companies · milestone: A · size: M · features: M1 · owner: Claude
   - 60 companies with 1,976 India jobs verified and synced to Supabase (27 Greenhouse, 18 SmartRecruiters, 8 Lever, 7 Ashby).
