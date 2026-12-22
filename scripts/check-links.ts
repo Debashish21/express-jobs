@@ -1,6 +1,7 @@
 // The daily link check (S0.6): npm run links:check [-- --dry-run]
 // Opens 50 random open jobs' links the way a visitor would and records how many are dead. Runs after
 // the daily ingest. --dry-run prints the results without saving them.
+import { appendFileSync } from "node:fs";
 import { createAdminClient } from "@/lib/db/admin";
 import { checkLink, deadLinkRate, pickSample, type FetchedPage, type LinkCheckJob } from "@/lib/ingest/link-check";
 import { createPoliteFetch } from "@/lib/ingest/polite-fetch";
@@ -48,13 +49,27 @@ async function main() {
 
   const count = (o: string) => results.filter((r) => r.outcome === o).length;
   const rate = deadLinkRate(results);
+  const rateText = rate === null ? "n/a" : `${rate.toFixed(1)}%`;
+  const misses = results.filter((x) => x.outcome !== "live");
   console.log(
     `Link check: ${results.length} links, ${count("live")} live, ${count("dead")} dead, ${count("unsure")} unsure; ` +
-      `dead-link rate ${rate === null ? "n/a" : `${rate.toFixed(1)}%`} (goal under 2%). ` +
-      `Open jobs not seen in 24 h: ${stale} of ${open.length}.`,
+      `dead-link rate ${rateText} (goal under 2%). Open jobs not seen in 24 h: ${stale} of ${open.length}.`,
   );
-  for (const r of results.filter((x) => x.outcome !== "live")) {
-    console.log(`  ${r.outcome === "dead" ? "✗" : "?"} ${r.sourceSystem} ${r.url} (${r.reason})`);
+  for (const r of misses) console.log(`  ${r.outcome === "dead" ? "✗" : "?"} ${r.sourceSystem} ${r.url} (${r.reason})`);
+
+  // On GitHub, also show it on the run's summary page.
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    const lines = [
+      "## Link check",
+      "",
+      "| Links checked | Live | Dead | Unsure | Dead-link rate (goal < 2%) | Open jobs not seen in 24 h |",
+      "|---|---|---|---|---|---|",
+      `| ${results.length} | ${count("live")} | ${count("dead")} | ${count("unsure")} | ${rateText} | ${stale} of ${open.length} |`,
+      "",
+      ...misses.map((r) => `- ${r.outcome === "dead" ? "Dead" : "Unsure"}: ${r.sourceSystem} ${r.url} (${r.reason})`),
+      "",
+    ];
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n"));
   }
 
   if (dryRun) return;
