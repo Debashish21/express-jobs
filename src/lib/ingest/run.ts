@@ -28,7 +28,11 @@ export interface RunSummary {
   fetched: number;
   created: number;
   updated: number;
+  unchanged: number;
   closed: number;
+  /** Summed over companies; companies run in parallel, so these add up to more than the wall time. */
+  fetchMs: number;
+  saveMs: number;
 }
 
 /**
@@ -38,6 +42,8 @@ export interface RunSummary {
  * Safe to stop at any point: saving is an upsert, and jobs are only closed after that
  * company's board was fetched and saved in full. A failed fetch never closes anything.
  */
+const secs = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
+
 export async function runIngest({
   store,
   connectors,
@@ -49,28 +55,36 @@ export async function runIngest({
 }: RunOptions): Promise<RunSummary> {
   const runId = randomUUID();
   const companies = await store.listCompanies();
-  const summary: RunSummary = { runId, companies: companies.length, ok: 0, failed: 0, fetched: 0, created: 0, updated: 0, closed: 0 };
+  const summary: RunSummary = { runId, companies: companies.length, ok: 0, failed: 0, fetched: 0, created: 0, updated: 0, unchanged: 0, closed: 0, fetchMs: 0, saveMs: 0 };
+  const clock = () => now().getTime();
 
   async function processCompany(company: CompanyRecord) {
     const startedAt = now().toISOString();
     const run: RunRecord = {
       runId, companyId: company.id, startedAt, finishedAt: startedAt,
-      ok: false, fetched: 0, created: 0, updated: 0, closed: 0, error: null,
+      ok: false, fetched: 0, created: 0, updated: 0, unchanged: 0, closed: 0, error: null, fetchMs: 0, saveMs: 0,
     };
     try {
       const connector = connectors[company.atsSystem];
       if (!connector) throw new Error(`No connector for ${company.atsSystem} yet`);
 
-      const raw = await connector.fetchBoard(company, ctx);
+      const fetchStart = clock();
+      // What we saved last time lets a connector skip details that haven't changed.
+      const known = store.knownJobs ? await store.knownJobs(company) : undefined;
+      const raw = await connector.fetchBoard(company, { ...ctx, now: ctx.now ?? now }, known);
+      run.fetchMs = clock() - fetchStart;
       run.fetched = raw.length;
       const jobs = raw.flatMap((r) => normalise(r, company) ?? []);
 
       // One timestamp for the whole company: everything saved now is "seen", anything older is gone.
       const seenAt = now().toISOString();
+      const saveStart = clock();
       const saved = await store.saveJobs(company, jobs, seenAt);
       run.created = saved.created;
       run.updated = saved.updated;
+      run.unchanged = saved.unchanged ?? 0;
       run.closed = await store.closeMissing(company, seenAt);
+      run.saveMs = clock() - saveStart;
       run.ok = true;
     } catch (err) {
       run.error = err instanceof Error ? err.message : String(err);
@@ -88,9 +102,13 @@ export async function runIngest({
     summary.fetched += run.fetched;
     summary.created += run.created;
     summary.updated += run.updated;
+    summary.unchanged += run.unchanged;
     summary.closed += run.closed;
+    summary.fetchMs += run.fetchMs;
+    summary.saveMs += run.saveMs;
     log(run.ok
-      ? `✓ ${company.name}: ${run.fetched} fetched, ${run.created} new, ${run.updated} updated, ${run.closed} closed`
+      ? `✓ ${company.name}: ${run.fetched} fetched, ${run.created} new, ${run.updated} updated, ${run.unchanged} unchanged, ` +
+          `${run.closed} closed (fetch ${secs(run.fetchMs)}, save ${secs(run.saveMs)})`
       : `✗ ${company.name}: ${run.error}`);
   }
 

@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import { runIngest } from "@/lib/ingest/run";
 import { createPoliteFetch, USER_AGENT } from "@/lib/ingest/polite-fetch";
 import { jobSlug, slugify } from "@/lib/ingest/slug";
+import { planSave, savedRow, type ExistingJob } from "@/lib/ingest/supabase-store";
 import type {
   CompanyRecord,
   Connector,
   IngestStore,
   IngestedJob,
+  KnownJob,
   Normaliser,
   RawJob,
   RunRecord,
@@ -149,6 +151,64 @@ describe("runIngest", () => {
     });
     expect(summary.ok).toBe(1);
     expect(lines.some((l) => l.includes("Couldn't log the run"))).toBe(true);
+  });
+});
+
+describe("faster runs", () => {
+  it("hands the connector the company's saved jobs and reports where the time went", async () => {
+    const { store, runs } = memoryStore([ACME]);
+    const saved = new Map<string, KnownJob>([["1", { postedAt: null, url: "https://example.com/1", applyUrl: null, descriptionHtml: "<p>Saved</p>" }]]);
+    store.knownJobs = async () => saved;
+    let given: ReadonlyMap<string, KnownJob> | undefined;
+    const connector: Connector = { system: "greenhouse", async fetchBoard(_c, _ctx, known) { given = known; return [raw("1")]; } };
+    const lines: string[] = [];
+    const summary = await runIngest({
+      store, connectors: { greenhouse: connector }, normalise: passThrough, ctx, now: tickingClock(), log: (l) => lines.push(l),
+    });
+    expect(given).toBe(saved);
+    // The ticking clock moves a minute per reading, so fetch and save each "took" time.
+    expect(runs[0].fetchMs).toBeGreaterThan(0);
+    expect(runs[0].saveMs).toBeGreaterThan(0);
+    expect(summary.fetchMs).toBe(runs[0].fetchMs);
+    expect(lines[0]).toMatch(/1 new, 0 updated, 0 unchanged, 0 closed \(fetch .+s, save .+s\)$/);
+  });
+
+  describe("planSave", () => {
+    const job = (id: string, title = `Job ${id}`) => passThrough(raw(id, title), ACME)!;
+    const savedAs = (j: IngestedJob, id: string): ExistingJob => {
+      const row = savedRow(ACME, j, undefined, "2026-12-21T00:00:00Z");
+      return {
+        id, source_job_id: j.source.sourceJobId, slug: row.slug, first_seen_at: row.first_seen_at, category: row.category,
+        sub_role: row.sub_role, track_source: row.track_source, content_hash: row.content_hash, track_hash: row.track_hash, posted_at: null,
+        source_url: row.source_url, apply_url: row.apply_url,
+      };
+    };
+
+    it("only marks unchanged jobs as seen, and rewrites new and changed ones", () => {
+      const same = job("1");
+      const edited = job("2");
+      const existing = new Map([["1", savedAs(same, "row-1")], ["2", savedAs(edited, "row-2")]]);
+      const plan = planSave(ACME, [same, job("2", "Job 2 (edited title)"), job("3")], existing, "2026-12-22T00:00:00Z");
+      expect(plan.touch).toEqual(["row-1"]);
+      expect(plan.rows.map((r) => r.source_job_id)).toEqual(["2", "3"]);
+      expect(plan).toMatchObject({ created: 1, updated: 1 });
+      // The rewritten row keeps its address and first-seen date.
+      expect(plan.rows[0]).toMatchObject({ slug: existing.get("2")!.slug, first_seen_at: "2026-12-21T00:00:00Z", last_seen_at: "2026-12-22T00:00:00Z" });
+    });
+
+    it("rewrites rows saved before fingerprints existed, once", () => {
+      const j = job("1");
+      const plan = planSave(ACME, [j], new Map([["1", { ...savedAs(j, "row-1"), content_hash: null }]]), "2026-12-22T00:00:00Z");
+      expect(plan.touch).toEqual([]);
+      expect(plan.rows).toHaveLength(1);
+      expect(plan.rows[0].content_hash).toMatch(/^[\w-]{22}$/);
+    });
+
+    it("gives the same fingerprint for the same content, whatever the day", () => {
+      const a = savedRow(ACME, job("1"), undefined, "2026-12-21T00:00:00Z");
+      const b = savedRow(ACME, job("1"), undefined, "2026-12-29T00:00:00Z");
+      expect(a.content_hash).toBe(b.content_hash);
+    });
   });
 });
 

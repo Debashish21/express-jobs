@@ -29,11 +29,14 @@ data/companies.csv ──registry:sync──► Supabase: companies
                                             │
                      every day, 06:00 IST   ▼
 GitHub Actions ──► npm run ingest ──► for each company:
-                                        1. read its public job board   (connector, S0.4)
+                                        1. read its public job board   (connector, S0.4; saved details reused)
                                         2. keep India jobs, tidy them  (normaliser, S0.5)
-                                        3. save new and changed jobs   (Supabase: jobs)
+                                        3. save new and changed jobs   (Supabase: jobs; unchanged ones
+                                                                        only marked as seen)
                                         4. close jobs no longer listed
-                                        5. log the result              (Supabase: ingest_runs)
+                                        5. log the result and timings  (Supabase: ingest_runs)
+                                     then: Gemini decides the unclear tracks (main model, backup when
+                                           busy; repeats of an answered job reuse its answer)
                                             │
                                             ▼
                                website and MCP read open jobs (S0.8)

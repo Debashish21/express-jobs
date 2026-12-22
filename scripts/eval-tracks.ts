@@ -3,7 +3,7 @@
 //   npm run tracks:eval                      all sets, all modes
 //   npm run tracks:eval -- --set=fresh-60    one set
 //   npm run tracks:eval -- --mode=rules      no AI calls
-//   GEMINI_MODEL=gemini-3.8-flash npm run tracks:eval -- --gap=13000 --batch=30   another model (5 a minute)
+//   GEMINI_MODEL=gemini-3.8-flash npm run tracks:eval -- --rpm=4 --batch=30   another model (5 a minute)
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { checkModel, classifyTracks, DEFAULT_MODEL, type TrackInput } from "@/lib/ingest/ai-track";
@@ -49,7 +49,7 @@ async function main() {
       const result = await classifyTracks(toSend, {
         apiKey: apiKey!, model, log: (l) => console.log(l),
         batchSize: Number(arg("batch")) || undefined,
-        minGapMs: Number(arg("gap")) || undefined,
+        requestsPerMinute: Number(arg("rpm")) || undefined,
         timeoutMs: Number(arg("timeout")) || undefined,
       });
       ai = result.answers;

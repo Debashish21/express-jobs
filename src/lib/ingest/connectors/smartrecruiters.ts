@@ -1,5 +1,5 @@
 import type { ConnectorContext, Connector, RawJob } from "@/lib/ingest/types";
-import { cleanList, compact, getJson, toIso } from "./http";
+import { cleanList, compact, dueForRefresh, getJson, toIso } from "./http";
 
 interface SrLocation {
   city?: string;
@@ -61,10 +61,15 @@ async function fetchDetail(ctx: ConnectorContext, boardId: string, id: string): 
 /**
  * SmartRecruiters public Posting API. The list is filtered to India and paged; descriptions need
  * one more request per posting, which the polite fetch spaces out to 1 per second.
+ *
+ * That per-posting request is most of the daily run (Bosch alone has ~650), so a job we already
+ * saved reuses its saved details while its release date is unchanged. Each saved job is still
+ * fetched again once a week (see `dueForRefresh`), which catches edited descriptions.
  */
 export const smartrecruiters: Connector = {
   system: "smartrecruiters",
-  async fetchBoard(company, ctx) {
+  async fetchBoard(company, ctx, known) {
+    const today = ctx.now?.() ?? new Date();
     const base = `https://api.smartrecruiters.com/v1/companies/${encodeURIComponent(company.boardId)}/postings`;
     const postings: SrPosting[] = [];
     for (let page = 0; page < MAX_PAGES; page += 1) {
@@ -81,7 +86,10 @@ export const smartrecruiters: Connector = {
 
     const jobs: RawJob[] = [];
     for (const p of postings) {
-      const detail = await fetchDetail(ctx, company.boardId, p.id);
+      const postedAt = toIso(p.releasedDate);
+      const saved = known?.get(p.id);
+      const reuse = saved?.descriptionHtml && saved.postedAt === postedAt && !dueForRefresh(p.id, today) ? saved : undefined;
+      const detail = reuse ? null : await fetchDetail(ctx, company.boardId, p.id);
       const loc = detail?.location ?? p.location;
       const identifier = p.company?.identifier ?? company.boardId;
       const workplace = loc?.remote ? "remote" : loc?.hybrid ? "hybrid" : loc ? "onsite" : undefined;
@@ -89,15 +97,19 @@ export const smartrecruiters: Connector = {
         compact({
           sourceJobId: p.id,
           title: p.name.trim(),
-          url: detail?.postingUrl ?? `https://jobs.smartrecruiters.com/${encodeURIComponent(identifier)}/${encodeURIComponent(p.id)}`,
-          applyUrl: detail?.applyUrl,
+          url:
+            detail?.postingUrl ??
+            reuse?.url ??
+            `https://jobs.smartrecruiters.com/${encodeURIComponent(identifier)}/${encodeURIComponent(p.id)}`,
+          // A saved apply link equal to the listing link was the normaliser's default, not the source's.
+          applyUrl: detail?.applyUrl ?? (reuse?.applyUrl && reuse.applyUrl !== reuse.url ? reuse.applyUrl : undefined),
           location: srLocation(loc),
           country: loc?.country?.toUpperCase(),
           workplace,
           experienceLevel: p.experienceLevel?.label,
           employmentType: p.typeOfEmployment?.label,
-          postedAt: toIso(p.releasedDate),
-          descriptionHtml: srDescription(detail),
+          postedAt,
+          descriptionHtml: reuse ? (reuse.descriptionHtml ?? undefined) : srDescription(detail),
           departments: cleanList([p.department?.label, p.function?.label]),
         }),
       );
