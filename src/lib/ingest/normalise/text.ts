@@ -10,6 +10,82 @@ const TYPED_BULLET = /^(?:[●•▪◦·○■□►▶➢✓✔]|[-–*](?=\s|
  * Some boards (SmartRecruiters especially) put every visual line of a paragraph in its own <p>, so
  * a line that starts in lower case continues the one before it and is joined back on.
  */
+/**
+ * Words that start a new line in a job ad. When one is glued to the word before it ("BangaloreKey
+ * Tasks", "SkillsStrong"), the line breaks were lost at the source. Product names that end in one of
+ * these are why "Drive" (OneDrive) and the like are left out.
+ */
+const LINE_STARTS = new Set(
+  (
+    "Key Strong Excellent Good Experience Knowledge Ability Able Proven Solid Sound Hands Must Should " +
+    "Mandatory Required Requirements Responsibilities Qualifications Qualification Skills Skill Education " +
+    "Preferred Desired Nice Bonus Familiarity Proficiency Proficient Expertise Understanding Exposure " +
+    "Working Responsible Design Develop Build Lead Manage Ensure Support Collaborate Participate Perform " +
+    "Provide Analyze Analyse Create Define Implement Maintain Estimate Take Give Coordinate Conduct Review " +
+    "Identify Prepare Deliver Location Company Role Primary Additional Minimum Bachelor Bachelors Master " +
+    "Masters Degree Graduate Highly Passion Passionate Demonstrated Willingness Flexibility Cooperation " +
+    "Supporting Providing Skilled Expected Tasks Duties"
+  ).split(" "),
+);
+
+/** Section names: whatever is glued after one of these starts a new line ("ResponsibilitiesArchitecture"). */
+const HEADING_WORDS = new Set(
+  "Responsibilities Responsibility Requirements Qualifications Qualification Skills Description Summary Overview Benefits Education".split(" "),
+);
+
+/**
+ * A word glued to the next one: "componentBuild" (a plain lower-case word, then a capital) or
+ * "BangaloreKey" (the second word is one that starts a line). Not inside links, emails or code.
+ */
+const GLUE = /(?<![\w/@.#-])([A-Za-z][a-z]*)([a-z])([A-Z][a-z]{2,})/g;
+
+/**
+ * Some listings arrive with their line breaks stripped ("Location: BangaloreKey Tasks:Responsible for
+ * design … OTA componentBuild prototypes …"). Split such a line back into its lines: at every glued
+ * word when there are two or more, or a heading-word glue on its own, and at "Tasks:Responsible".
+ * One plain-word glue alone is left as it is: "localStorage" is more likely than a lost line break.
+ */
+export function unglue(line: string): string[] {
+  const cuts: number[] = [];
+  let strong = false;
+  for (const m of line.matchAll(GLUE)) {
+    const [, head, last, next] = m;
+    const word = head.length + last.length;
+    const lower = /^[a-z]/.test(head) && word >= 4;
+    // A short capitalised first word is more often a product name ("CodeBuild", "TechLead").
+    const heading = (LINE_STARTS.has(next) && word >= 5) || HEADING_WORDS.has(head + last);
+    if (!lower && !heading) continue;
+    if (heading) strong = true;
+    cuts.push(m.index + word);
+  }
+  // "(Enterprise Architect)Domain knowledge": nothing follows ")" without a space but a new line
+  // ("(Py)Spark" aside).
+  for (const m of line.matchAll(/(?<!\([^)]{0,2})\)(?=[A-Z][a-z]{2,})/g)) {
+    cuts.push(m.index + 1);
+    strong = true;
+  }
+  // "AUTOSARAbility to analyze": an acronym, then a word that starts a line ("MSBuild" is a product).
+  for (const m of line.matchAll(/(?<![\w/@.#-])[A-Z]{3,}(?=([A-Z][a-z]{2,}))/g)) {
+    if (LINE_STARTS.has(m[1])) {
+      cuts.push(m.index + m[0].length);
+      strong = true;
+    }
+  }
+  cuts.sort((a, b) => a - b);
+  if (cuts.length === 0 || (cuts.length < 2 && !strong)) return [line];
+  const pieces: string[] = [];
+  let from = 0;
+  for (const at of cuts) {
+    pieces.push(line.slice(from, at));
+    from = at;
+  }
+  pieces.push(line.slice(from));
+  return pieces
+    .flatMap((p) => p.replace(/([a-z]):(?=[A-Z])/g, "$1:\n").split("\n"))
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
 export function htmlToText(html: string): string {
   const text = html
     .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, " ")
@@ -31,7 +107,7 @@ export function htmlToText(html: string): string {
       joined[joined.length - 1] = `${prev} ${line}`;
     else joined.push(line);
   }
-  return joined.join("\n");
+  return joined.flatMap(unglue).join("\n");
 }
 
 export type SectionKind = "about" | "role" | "responsibilities" | "requirements" | "preferred" | "process" | "benefits" | "other";
@@ -93,6 +169,8 @@ export function sectionItems(sections: Section[], kind: SectionKind, max = 8): s
     for (const line of s.lines) {
       const item = line.replace(/^[•\-*●▪◦·]\s*/, "").trim();
       if (item.length < 3 || item.length > 400) continue;
+      // "Location: Bangalore" is a fact we already show, not a duty or requirement.
+      if (/^(job |work )?location\s*:/i.test(item)) continue;
       items.push(item);
       if (items.length >= max) return items;
     }

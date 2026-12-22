@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { lever } from "@/lib/ingest/connectors/lever";
 import { experienceOf, needsAi, normalise, trackOf } from "@/lib/ingest/normalise";
 import { cityOf, workModeOf } from "@/lib/ingest/normalise/place";
-import { htmlToText, sectionItems, splitSections, summarise } from "@/lib/ingest/normalise/text";
+import { htmlToText, sectionItems, splitSections, summarise, unglue } from "@/lib/ingest/normalise/text";
 import type { CompanyRecord, RawJob } from "@/lib/ingest/types";
 import type { CategorySlug, ExperienceBand } from "@/types/portal";
 
@@ -374,5 +374,82 @@ describe("skills", () => {
     expect(job.skills).not.toContain("Machine Learning");
     expect(job.skills).not.toContain("Kubernetes");
     expect(job.requirements).toEqual(["Excellent negotiation and Excel skills"]);
+  });
+});
+
+describe("listings whose line breaks were lost at the source", () => {
+  // Bosch "Software Specialist" on SmartRecruiters, 2026-12-22, as the API sends it.
+  const bosch =
+    "<h3>Job Description</h3><p>Location: BangaloreKey Tasks:Responsible for design of features related to Software " +
+    "Update-OTA componentBuild prototypes, products, and systems for testingConcept, design and realization of " +
+    "features across multiple software layersMandatory SkillsGood hands-on experience in embedded C++ programming and debugging on Linux</p>";
+
+  it("splits the glued words back into lines, so headings are found", () => {
+    const text = htmlToText(bosch);
+    expect(text.split("\n")).toEqual([
+      "Job Description",
+      "Location: Bangalore",
+      "Key Tasks:",
+      "Responsible for design of features related to Software Update-OTA component",
+      "Build prototypes, products, and systems for testing",
+      "Concept, design and realization of features across multiple software layers",
+      "Mandatory Skills",
+      "Good hands-on experience in embedded C++ programming and debugging on Linux",
+    ]);
+    const sections = splitSections(text);
+    expect(sectionItems(sections, "responsibilities")).toContain("Build prototypes, products, and systems for testing");
+    expect(sectionItems(sections, "requirements")).toEqual([
+      "Good hands-on experience in embedded C++ programming and debugging on Linux",
+    ]);
+  });
+
+  it("leaves product names and code alone", () => {
+    for (const line of [
+      "Experience with ServiceNow, PowerPoint, TensorFlow, SharePoint, CloudFormation and SuccessFactors",
+      "Use OneDrive, WhatsApp, ClickHouse and LlamaIndex daily",
+      "Store tokens in localStorage, call useEffect, ship on iPhone and macOS",
+      "See https://example.com/careersPage or mail jobs@exampleCorp.com",
+      "AWS CodeBuild/CodePipeline, a TechLead role",
+    ]) {
+      expect(unglue(line)).toEqual([line]);
+    }
+  });
+
+  it("splits after a bracket or an acronym glued to the next line", () => {
+    expect(unglue("Good hands-on expertise in C++, UML (Enterprise Architect)Domain knowledge on Automotive")).toEqual([
+      "Good hands-on expertise in C++, UML (Enterprise Architect)",
+      "Domain knowledge on Automotive",
+    ]);
+    expect(unglue("Working experience in QNX/AUTOSAR/ Adaptive AUTOSARAbility to analyze problems")).toEqual([
+      "Working experience in QNX/AUTOSAR/ Adaptive AUTOSAR",
+      "Ability to analyze problems",
+    ]);
+    for (const line of ["Experience with SQLServer and HTMLParser (or similar)", "Use MSBuild and (Py)Spark daily"]) {
+      expect(unglue(line)).toEqual([line]);
+    }
+  });
+
+  it("splits after a section name glued to the next line", () => {
+    expect(unglue("Key ResponsibilitiesArchitecture DesignMinimum 2+ years of experience")).toEqual([
+      "Key Responsibilities",
+      "Architecture Design",
+      "Minimum 2+ years of experience",
+    ]);
+  });
+
+  it("doesn't list the location line as a duty", () => {
+    const sections = splitSections("Key Tasks:\nLocation: Bangalore\nBuild prototypes for testing");
+    expect(sectionItems(sections, "responsibilities")).toEqual(["Build prototypes for testing"]);
+  });
+
+  it("splits a single glue only when the second word starts a line", () => {
+    expect(unglue("Strong communication skillsStrong analytical thinking")).toEqual([
+      "Strong communication skills",
+      "Strong analytical thinking",
+    ]);
+    expect(unglue("Python programming ResponsibilitiesDesign data pipelines")).toEqual([
+      "Python programming Responsibilities",
+      "Design data pipelines",
+    ]);
   });
 });
