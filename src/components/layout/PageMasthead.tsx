@@ -48,7 +48,7 @@ export function PageMasthead({ crumbs, eyebrow, title, description, aside, child
         <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div className="min-w-0 max-w-3xl">
             {eyebrow && <div className="mb-2 text-sm text-white/75">{eyebrow}</div>}
-            <h1 className="font-display text-balance text-[length:var(--text-h2)] font-semibold leading-[1.1] tracking-[-0.03em] sm:text-[2.5rem]">
+            <h1 className="font-display text-balance [overflow-wrap:anywhere] text-[length:var(--text-h2)] font-semibold leading-[1.1] tracking-[-0.03em] sm:text-[2.5rem]">
               {title}
             </h1>
             {description && (
@@ -71,9 +71,10 @@ export function TrackNav({
   return (
     <nav
       aria-label="Tracks"
-      className="-mx-4 mt-7 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,black_calc(100%-40px),transparent)] [scrollbar-width:none] sm:mx-0 sm:px-0 lg:[mask-image:none] [&::-webkit-scrollbar]:hidden"
+      className="-mx-4 mt-7 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,black_calc(100%-40px),transparent)] [scrollbar-width:none] sm:mx-0 sm:px-0 lg:overflow-visible lg:[mask-image:none] [&::-webkit-scrollbar]:hidden"
     >
-      <ul className="flex w-max items-center gap-1.5 pe-8 lg:pe-0">
+      {/* Narrow screens scroll the row (the fade hints at more); wide screens wrap it, so no track is hidden. */}
+      <ul className="flex w-max items-center gap-1.5 pe-8 lg:w-auto lg:flex-wrap lg:pe-0">
         {items.map((item) => {
           const Icon = item.slug ? CATEGORY_ICONS[item.slug] : LayoutGrid;
           return (

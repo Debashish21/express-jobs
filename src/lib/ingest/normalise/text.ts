@@ -1,19 +1,37 @@
 import { decodeEntities } from "@/lib/ingest/connectors/http";
 
-/** Plain text from listing HTML, one block per line, list items as "• item". */
+/** Bullet marks typed as text ("● item", "- item") rather than as an HTML list. */
+// "o " is Word's second-level bullet.
+const TYPED_BULLET = /^(?:[●•▪◦·○■□►▶➢✓✔]|[-–*](?=\s|[A-Z])|o(?=\s+[A-Z]))\s*/;
+
+/**
+ * Plain text from listing HTML, one block per line, list items as "• item".
+ *
+ * Some boards (SmartRecruiters especially) put every visual line of a paragraph in its own <p>, so
+ * a line that starts in lower case continues the one before it and is joined back on.
+ */
 export function htmlToText(html: string): string {
   const text = html
     .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, " ")
     .replace(/<li[^>]*>/gi, "\n• ")
     .replace(/<(br|\/p|\/div|\/li|\/ul|\/ol|\/h[1-6]|h[1-6][^>]*|p[^>]*|div[^>]*|tr)\s*\/?>/gi, "\n")
     .replace(/<[^>]+>/g, " ");
-  return decodeEntities(text)
+  const lines = decodeEntities(text)
     .replace(/ /g, " ")
     .replace(/[ \t]+/g, " ")
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean)
-    .join("\n");
+    .map((l) => (TYPED_BULLET.test(l) ? `• ${l.replace(TYPED_BULLET, "")}` : l))
+    .filter((l) => l !== "•");
+  const joined: string[] = [];
+  for (const line of lines) {
+    const prev = joined[joined.length - 1];
+    if (prev !== undefined && /^[a-z(]/.test(line) && !/[.!?:]$/.test(prev))
+      joined[joined.length - 1] = `${prev} ${line}`;
+    else joined.push(line);
+  }
+  return joined.join("\n");
 }
 
 export type SectionKind = "about" | "role" | "responsibilities" | "requirements" | "preferred" | "process" | "benefits" | "other";
@@ -22,10 +40,11 @@ const HEADINGS: Array<[SectionKind, RegExp]> = [
   ["process", /\b(interview|hiring|selection|recruitment) process\b|\bwhat to expect\b/i],
   ["preferred", /\b(preferred|nice[- ]to[- ]have|good[- ]to[- ]have|bonus|plus points?|desirable|added advantage)\b/i],
   ["benefits", /\b(benefits|perks|what we offer|why join|why you'll love|compensation|our offer)\b/i],
-  ["responsibilities", /\b(responsibilit|what you('| wi)ll do|what you will be doing|your (role|day|impact|mission)|key (tasks|duties|accountabilities)|duties|in this role|the job|job description|day[- ]to[- ]day|what you'll own|you will)\b/i],
-  ["requirements", /\b(requirements?|qualifications?|what you('| wi)ll (need|bring)|what (we're|we are) looking for|who you are|about you|must[- ]haves?|skills|experience|you have|you bring|candidate profile|desired (candidate|profile|skills?)|candidate requirements|eligibility|education)\b/i],
-  ["role", /\b(about the (role|job|team|position)|role (overview|summary)|position (summary|overview)|the role|the opportunity|overview)\b/i],
-  ["about", /\b(about (us|the company)|who we are|company description|about [a-z]+)\b/i],
+  ["responsibilities", /\b(responsibilit(y|ies)|what you('| wi)ll do|what you will be doing|your (role|day|impact|mission)|key (tasks|duties|accountabilities)|duties|in this role|the job|job description|day[- ]to[- ]day|what you'll own|you will)\b/i],
+  ["requirements", /\b(requirements?|qualifications?|what you('| wi)ll (need|bring)|what (we're|we are) looking for|what we look for|who we('re| are) looking for|(the )?ideal candidate|who you are|about you|must[- ]haves?|skills|experience|you have|you bring|candidate profile|desired (candidate|profile|skills?)|candidate requirements|eligibility|education)\b/i],
+  // "About the team" is usually a blurb about the team, not the job, so it counts as "about".
+  ["role", /\b(about the (role|job|position)|role (overview|summary)|position (summary|overview)|the role|the opportunity|overview)\b/i],
+  ["about", /\b(about (us|the company|the team)|who we are|company description|about [a-z]+)\b/i],
 ];
 
 /** Is this line a section heading? Short, not a list item, and either ends in ":" or names a known section. */
@@ -42,13 +61,27 @@ export interface Section {
   lines: string[];
 }
 
-/** Splits listing text into headed sections; text before the first heading is "role". */
+/**
+ * Splits listing text into headed sections; text before the first heading is "role".
+ *
+ * Sub-headings we don't recognise ("Team Management", "Stakeholders") take the kind of the section
+ * they sit under: under the role or its duties they are duties, under requirements they are
+ * requirements.
+ */
 export function splitSections(text: string): Section[] {
   const sections: Section[] = [{ kind: "role", heading: "", lines: [] }];
   for (const line of text.split("\n")) {
     const kind = headingKind(line);
-    if (kind) sections.push({ kind, heading: line.replace(/:\s*$/, ""), lines: [] });
+    if (kind) sections.push({ kind, heading: line.replace(/[:\s-]+$/, ""), lines: [] });
     else sections[sections.length - 1].lines.push(line);
+  }
+  let parent: SectionKind | null = null;
+  for (const s of sections) {
+    if (s.kind !== "other") {
+      parent = s.kind === "role" && s.heading ? "responsibilities" : s.kind === "role" ? null : s.kind;
+    } else if (parent === "responsibilities" || parent === "requirements" || parent === "preferred") {
+      s.kind = parent;
+    }
   }
   return sections.filter((s) => s.lines.length > 0);
 }
@@ -75,16 +108,45 @@ export function jobText(sections: Section[]): string {
     .join("\n");
 }
 
-/** One or two sentences about the role itself, at most ~280 characters. */
+/** Words that show a paragraph is about the job rather than the company. */
+const ROLE_CUES =
+  /\b(you will|you'll|you’ll|you would|this role|the role|this position|we('re| are) (looking|hiring|seeking)|as (a|an) [a-z]|responsible for|your (role|job|mission|day)|the team|our team|in this role)\b/i;
+/** Words that mark a company profile. */
+const BLURB_CUES =
+  /\b(nasdaq|nyse|founded|headquartered|fortune \d+|worldwide|around the world|millions of|leading (provider|platform|company)|unicorn)\b/i;
+/** Hiring boilerplate that says nothing about the job. */
+const BOILERPLATE =
+  /\b(minimum requirements|equal opportunity|encouraged to apply|reasonable accommodation|privacy (policy|notice)|candidates who are based|working model)\b/i;
+
+/**
+ * One or two sentences about the role itself, at most ~280 characters. Each paragraph of the role
+ * text, unnamed sections and duties is scored: it gains for reading like the job ("you will",
+ * "this role", "as a…") and for sitting under an "About the role" heading, and loses for naming the
+ * company early (unless it also reads like the job), for company-profile words and for boilerplate. The best paragraph scoring 1 or more
+ * wins, earliest first on a tie. With none, the first duty if it's a real sentence; else nothing,
+ * which the job page leaves out.
+ */
 export function summarise(sections: Section[], company: string): string {
-  const pick =
-    sections.find((s) => s.kind === "role" && s.heading)?.lines ??
-    sections.find((s) => s.kind === "responsibilities")?.lines ??
-    sections.find((s) => s.kind === "role")?.lines ??
-    [];
-  const companyRe = new RegExp(`^(about )?${company.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
-  const para = pick.find((l) => l.length >= 60 && !l.startsWith("•") && !companyRe.test(l)) ?? pick[0] ?? "";
-  return clip(para.replace(/^[•\-*]\s*/, ""), 280);
+  const name = company.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const startsWithCompany = new RegExp(`^((about|at|join|welcome to) )?${name}\\b`, "i");
+  const namesCompany = new RegExp(`\\b${name}\\b`, "i");
+  let best = { score: 0, text: "" };
+  for (const s of sections) {
+    const roleHeading = s.kind === "role" && Boolean(s.heading);
+    if (s.kind !== "role" && s.kind !== "other" && s.kind !== "responsibilities") continue;
+    for (const l of s.lines) {
+      if (l.length < 60 || l.startsWith("•") || /^[a-z]/.test(l)) continue;
+      const cue = ROLE_CUES.test(l.slice(0, 200));
+      // "As an engineer at Acme, you will…" names the company but is about the job.
+      const company = startsWithCompany.test(l) ? 3 : !cue && namesCompany.test(l.slice(0, 150)) ? 2 : 0;
+      const score =
+        (cue ? 2 : 0) + (roleHeading ? 2 : 0) - company - (BLURB_CUES.test(l) ? 2 : 0) - (BOILERPLATE.test(l) ? 3 : 0);
+      if (score > best.score) best = { score, text: l };
+    }
+  }
+  if (best.score >= 1) return clip(best.text, 280);
+  const duty = (sections.find((s) => s.kind === "responsibilities")?.lines[0] ?? "").replace(/^[•\-*]\s*/, "");
+  return duty.length >= 30 ? clip(duty, 280) : "";
 }
 
 /** Cut at a sentence end when there is one before `max`, else at a word. */

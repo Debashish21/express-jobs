@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { lever } from "@/lib/ingest/connectors/lever";
 import { experienceOf, needsAi, normalise, trackOf } from "@/lib/ingest/normalise";
 import { cityOf, workModeOf } from "@/lib/ingest/normalise/place";
-import { htmlToText, sectionItems, splitSections } from "@/lib/ingest/normalise/text";
+import { htmlToText, sectionItems, splitSections, summarise } from "@/lib/ingest/normalise/text";
 import type { CompanyRecord, RawJob } from "@/lib/ingest/types";
 import type { CategorySlug, ExperienceBand } from "@/types/portal";
 
@@ -65,7 +65,11 @@ describe("experience", () => {
     ["8 ~ 12 years of hands-on development", 8, 12, "8+ yrs"],
     ["0-2 years of experience in recruitment coordination", 0, 2, "0–2 yrs"],
   ])("%s", (text, min, max, band) => {
-    expect(experienceOf("Engineer", text)).toMatchObject({ minYears: min, maxYears: max, band });
+    expect(experienceOf("Engineer", text)).toMatchObject({
+      minYears: min,
+      maxYears: max,
+      band,
+    });
   });
 
   it("takes the main requirement, not a smaller sub-skill one", () => {
@@ -74,7 +78,10 @@ describe("experience", () => {
 
   it("ignores company age and history", () => {
     const text = "Bosch Group is more than 139 years old. Over the last 7 years we grew. 4 - 8 years experience with purchasing.";
-    expect(experienceOf("Buyer", text)).toMatchObject({ minYears: 4, maxYears: 8 });
+    expect(experienceOf("Buyer", text)).toMatchObject({
+      minYears: 4,
+      maxYears: 8,
+    });
   });
 
   it("reads years written in the title", () => {
@@ -178,7 +185,10 @@ describe("track", () => {
   });
 
   it("files what it can't classify under Other, not a guess", () => {
-    expect(trackOf("Process owner", [])).toMatchObject({ category: "other", rule: "unclassified" });
+    expect(trackOf("Process owner", [])).toMatchObject({
+      category: "other",
+      rule: "unclassified",
+    });
   });
 });
 
@@ -228,6 +238,100 @@ describe("description sections", () => {
     expect(sectionItems(sections, "requirements")).toEqual(["3+ years of backend experience", "PostgreSQL & Kafka"]);
     expect(sectionItems(sections, "preferred")).toEqual(["Kubernetes"]);
   });
+  // Patterns seen on real boards (2026-12-22 review of the first real run).
+  it("joins paragraphs hard-wrapped into one <p> per line (SmartRecruiters)", () => {
+    const wrapped =
+      "<p>● Graduate with 4-6 years of field sales experience; Fluency in local language and working</p><p>knowledge of English</p><p>● Good working knowledge of e-commerce and online marketing</p><p>channels</p>";
+    expect(htmlToText(wrapped).split("\n")).toEqual([
+      "• Graduate with 4-6 years of field sales experience; Fluency in local language and working knowledge of English",
+      "• Good working knowledge of e-commerce and online marketing channels",
+    ]);
+  });
+
+  it("reads typed bullets (●, -Item) as list items, not headings", () => {
+    const sections = splitSections(
+      htmlToText(
+        "<p>Desired Skill</p><p>● Effective communication skills</p><p>-Own ad revenue for assigned accounts</p><p>o Review CapEx proposals</p>",
+      ),
+    );
+    expect(sectionItems(sections, "requirements")).toEqual([
+      "Effective communication skills",
+      "Own ad revenue for assigned accounts",
+      "Review CapEx proposals",
+    ]);
+  });
+
+  it("knows more requirement headings and files duty sub-headings under the duties", () => {
+    const sections = splitSections(
+      htmlToText(
+        "<h3>Role Summary -</h3><p>The role holder oversees onboarding and account management of top restaurant partners.</p>" +
+          "<h3>Team Management:</h3><ul><li>Present the plan of action to the team</li></ul>" +
+          "<h3>What we look for</h3><ul><li>5+ years of sales experience</li></ul>",
+      ),
+    );
+    expect(sectionItems(sections, "responsibilities")).toEqual(["Present the plan of action to the team"]);
+    expect(sectionItems(sections, "requirements")).toEqual(["5+ years of sales experience"]);
+  });
+});
+
+describe("skills split", () => {
+  it("keeps nice-to-have skills out of the required list, and never lists one twice", () => {
+    const job = normalise(
+      raw({
+        title: "Backend Engineer",
+        descriptionHtml:
+          "<h3>Requirements</h3><ul><li>Strong Python and PostgreSQL</li></ul><h3>Nice to have</h3><ul><li>Kubernetes, Python</li></ul>",
+      }),
+      COMPANY,
+    );
+    expect(job?.skills).toContain("Python");
+    expect(job?.skills).not.toContain("Kubernetes");
+    expect(job?.preferredSkills).toEqual(["Kubernetes"]);
+  });
+});
+
+describe("summary (About the role)", () => {
+  const sum = (html: string, company = "Okta") => summarise(splitSections(htmlToText(html)), company);
+
+  it("skips a company blurb that names the company, and uses the role paragraph", () => {
+    expect(
+      sum(
+        "<p>Identity is the key to unlocking the potential of AI. Okta secures AI by building trusted infrastructure for everyone.</p>" +
+          "<p>As a Staff Engineer, you will lead the design of our identity administration features end to end.</p>",
+      ),
+    ).toBe("As a Staff Engineer, you will lead the design of our identity administration features end to end.");
+  });
+
+  it("keeps a role paragraph that mentions the company", () => {
+    expect(
+      sum(
+        "<p>As an Account Executive at Databricks, you will build our India business with strategic customers.</p>",
+        "Databricks",
+      ),
+    ).toContain("As an Account Executive at Databricks");
+  });
+
+  it("treats 'About the team' as a blurb and prefers the role summary", () => {
+    expect(
+      sum(
+        "<h3>About the Team -</h3><p>Swiggy Dineout is building India’s largest dining out platform for its</p><p>partner restaurants across 34 cities.</p>" +
+          "<h3>Role Summary -</h3><p>The role holder is expected to oversee the onboarding and account management of top partners.</p>",
+        "Swiggy",
+      ),
+    ).toBe("The role holder is expected to oversee the onboarding and account management of top partners.");
+  });
+
+  it("ignores hiring boilerplate, falls back to the first duty, and leaves scraps out", () => {
+    expect(
+      sum(
+        "<p>We’re looking for someone who meets the minimum requirements to be considered for the role.</p><h3>Responsibilities</h3><ul><li>Own the monthly close and reporting to the board</li></ul>",
+        "Stripe",
+      ),
+    ).toBe("Own the monthly close and reporting to the board");
+    expect(sum("<p>what is CRED?</p><h3>Responsibilities</h3><ul><li>Functional Role</li></ul>", "Prefr (CRED)")).toBe(
+      "",
+    );
+  });
 });
 
 describe("normalise (end to end on the Lever fixture)", () => {
@@ -247,7 +351,11 @@ describe("normalise (end to end on the Lever fixture)", () => {
       workMode: "On-site",
       salary: null,
       notice: null,
-      source: { system: "lever", boardId: "fampay", companyDomain: "fampay.in" },
+      source: {
+        system: "lever",
+        boardId: "fampay",
+        companyDomain: "fampay.in",
+      },
       rawLocation: "Bengaluru; Mumbai",
     });
     expect(people.applyUrl).toMatch(/\/apply$/);

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { ALL_JOBS, getJobsByCategory } from "@/data/jobs";
+import { listJobs } from "@/lib/jobs/source";
 import { CATEGORIES } from "@/data/categories";
 import { JobBoardClient } from "@/components/jobs/JobBoardClient";
 import { JobBoardSkeleton } from "@/components/jobs/JobBoardSkeleton";
@@ -12,7 +12,8 @@ export const metadata: Metadata = {
     "Search open roles across India by track, city, experience, company stage and notice period.",
 };
 
-export default function AllJobsPage() {
+export default async function AllJobsPage() {
+  const ALL_JOBS = await listJobs();
   const companies = new Set(ALL_JOBS.map((j) => j.company)).size;
 
   return (
@@ -33,7 +34,7 @@ export default function AllJobsPage() {
               href: `/jobs/${c.slug}`,
               slug: c.slug,
               label: c.shortName,
-              count: getJobsByCategory(c.slug).length,
+              count: ALL_JOBS.filter((j) => j.category === c.slug).length,
               active: false,
             })),
           ]}
