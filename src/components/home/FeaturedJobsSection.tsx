@@ -1,9 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Star } from "lucide-react";
-import { ALL_JOBS } from "@/data/jobs";
+import { ArrowRight, Clock, Star } from "lucide-react";
 import { CATEGORIES } from "@/data/categories";
 import { CATEGORY_ICONS, type TrackIconComponent } from "@/data/category-icons";
 import { computeQuickSkillMatchScore } from "@/lib/job-filters";
@@ -12,9 +11,10 @@ import { usePortalState } from "@/components/providers/PortalStateProvider";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { JobRow } from "@/components/jobs/JobRow";
 import type { CategorySlug } from "@/types/portal";
-import { jobAgeDays } from "@/lib/job-meta";
+import { formatCount } from "@/lib/format";
+import type { Openings } from "@/lib/home/sections";
 
-type Filter = CategorySlug | "featured";
+type Filter = CategorySlug | "top";
 
 function TabLabel({
   icon: Icon,
@@ -35,12 +35,7 @@ function TabLabel({
   );
 }
 
-const OPTIONS = [
-  {
-    value: "featured" as Filter,
-    label: <TabLabel icon={Star}>Featured</TabLabel>,
-    ariaLabel: "Featured",
-  },
+const TRACK_OPTIONS = [
   ...CATEGORIES.map((c) => ({
     value: c.slug as Filter,
     label: <TabLabel icon={CATEGORY_ICONS[c.slug]}>{c.shortName}</TabLabel>,
@@ -48,24 +43,22 @@ const OPTIONS = [
   })),
 ];
 
-export function FeaturedJobsSection() {
-  const [filter, setFilter] = useState<Filter>("featured");
+export function FeaturedJobsSection({ openings }: { openings: Openings }) {
+  const [filter, setFilter] = useState<Filter>("top");
   const { resumeSkills } = usePortalState();
-
-  const jobs = useMemo(() => {
-    const pool =
-      filter === "featured"
-        ? ALL_JOBS.filter((j) => j.featured)
-        : ALL_JOBS.filter((j) => j.category === filter);
-    return [...pool]
-      .sort((a, b) => jobAgeDays(a) - jobAgeDays(b))
-      .slice(0, 5);
-  }, [filter]);
-
-  const total =
-    filter === "featured"
-      ? ALL_JOBS.length
-      : ALL_JOBS.filter((j) => j.category === filter).length;
+  const { jobs, total } =
+    openings.tabs.find((t) => t.value === filter) ?? openings.tabs[0];
+  const topLabel = openings.featured ? "Featured" : "Newest";
+  const options = [
+    {
+      value: "top" as Filter,
+      label: (
+        <TabLabel icon={openings.featured ? Star : Clock}>{topLabel}</TabLabel>
+      ),
+      ariaLabel: topLabel,
+    },
+    ...TRACK_OPTIONS,
+  ];
 
   return (
     <section
@@ -82,7 +75,7 @@ export function FeaturedJobsSection() {
         <div className="-mx-4 mt-9 px-4 sm:mx-0 sm:px-0">
           <SegmentedControl
             label="Filter openings by track"
-            options={OPTIONS}
+            options={options}
             value={filter}
             onChange={setFilter}
           />
@@ -98,19 +91,19 @@ export function FeaturedJobsSection() {
                   ? computeQuickSkillMatchScore(job, resumeSkills)
                   : null
               }
-              showFeaturedBadge={filter !== "featured"}
+              showFeaturedBadge={filter !== "top"}
               variant="glance"
             />
           ))}
         </div>
 
         <Link
-          href={filter === "featured" ? "/jobs" : `/jobs/${filter}`}
+          href={filter === "top" ? "/jobs" : `/jobs/${filter}`}
           className="press group mt-6 inline-flex h-11 items-center gap-2 rounded-full border border-line bg-surface px-5 text-[15px] font-medium text-ink hover:border-[color-mix(in_oklch,var(--accent),transparent_55%)] hover:text-accent-text"
         >
           <span className="tabular-nums">
-            See all {total}{" "}
-            {filter === "featured"
+            See all {formatCount(total)}{" "}
+            {filter === "top"
               ? "roles"
               : CATEGORIES.find((c) => c.slug === filter)?.shortName + " roles"}
           </span>

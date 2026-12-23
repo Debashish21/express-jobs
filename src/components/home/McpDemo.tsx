@@ -6,7 +6,8 @@ import { Check, LoaderCircle } from "lucide-react";
 export interface DemoJob {
   title: string;
   company: string;
-  salary: string;
+  /** Pay if the listing states it, otherwise when it was posted. */
+  note: string;
   slug: string;
 }
 
@@ -21,6 +22,7 @@ export type McpDemoScript =
       kind: "prep";
       ask: string;
       company: string;
+      fromListing: boolean;
       rounds: string[];
       practice: { round: string; question: string };
     };
@@ -38,8 +40,8 @@ const RUN_MS = BEATS[3] + HOLD_MS + EXIT_MS;
 
 function describe(script: McpDemoScript) {
   return script.kind === "search"
-    ? `asked "${script.ask}", an AI app calls search_jobs on Express Jobs, lists ${script.jobs.length} roles with salaries, then scores the resume ${script.fit.score} out of 100`
-    : `asked "${script.ask}", an AI app calls interview_prep, lists the ${script.rounds.length} rounds from ${script.company}'s listing and gives a practice question for the ${script.practice.round.toLowerCase()}`;
+    ? `asked "${script.ask}", an AI app calls search_jobs on Express Jobs, lists ${script.jobs.length} roles, then scores the resume ${script.fit.score} out of 100`
+    : `asked "${script.ask}", an AI app calls interview_prep, lists the ${script.rounds.length} ${script.fromListing ? `rounds from ${script.company}'s listing` : `usual rounds for ${script.company}`} and gives a practice question for the ${script.practice.round.toLowerCase()}`;
 }
 
 export function McpDemo({ scripts }: { scripts: McpDemoScript[] }) {
@@ -173,7 +175,7 @@ export function McpDemo({ scripts }: { scripts: McpDemoScript[] }) {
                     </span>
                   </span>
                   <span className="shrink-0 font-semibold tabular-nums text-ink">
-                    {job.salary}
+                    {job.note}
                   </span>
                 </li>
               ))}

@@ -253,7 +253,7 @@
 }
 
 /* Extends small controls to a 44px hit area without changing their size. */
-.hit-area {
+.hit-area:not(.absolute) {
   position: relative;
 }
 

@@ -20,125 +20,40 @@ import {
   Wifi,
   type LucideIcon,
 } from "lucide-react";
-import { ALL_JOBS } from "@/data/jobs";
 import { CATEGORIES, CATEGORY_MAP } from "@/data/categories";
 import { CATEGORY_ICONS } from "@/data/category-icons";
-import { filterJobs } from "@/lib/job-filters";
+import {
+  comboKey,
+  GOALS,
+  goalParams,
+  PLACES,
+  TRACKS,
+  type GoalId,
+  type SentenceData,
+} from "@/lib/home/sentence";
 import { useInViewOnce } from "@/lib/use-in-view";
 import { SwapText } from "@/components/home/SwapText";
 import { SalaryFigure } from "@/components/jobs/JobRow";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { TrackGlyph } from "@/components/ui/TrackGlyph";
-import type {
-  CategorySlug,
-  IndiaCity,
-  JobFilterParams,
-  JobListing,
-} from "@/types/portal";
-import { jobAgeDays } from "@/lib/job-meta";
 
-interface TrackOption {
-  slug: CategorySlug;
-  word: string;
-  templateId: string;
+const GOAL_ICONS: Record<GoalId, LucideIcon> = {
+  fresher: GraduationCap,
+  immediate: CalendarCheck,
+  ats: FileCheck2,
+};
+
+type Combo = [track: number, place: number, goal: GoalId];
+
+const matchFor = (data: SentenceData, [t, p, g]: Combo) =>
+  data.matches[comboKey(TRACKS[t].slug, PLACES[p].city, g)];
+
+/** The shuffle only lands on sentences that at least one real listing satisfies. */
+function playableCombos(data: SentenceData): Combo[] {
+  return TRACKS.flatMap((_, t) =>
+    PLACES.flatMap((_, p) => data.goals.map((g) => [t, p, g] as Combo)),
+  ).filter((combo) => matchFor(data, combo).exactCount > 0);
 }
-
-const TRACKS: TrackOption[] = [
-  {
-    slug: "software-cloud-security",
-    word: "engineering",
-    templateId: "tpl-sde",
-  },
-  { slug: "ai-ml-data", word: "AI / ML", templateId: "tpl-genai" },
-  { slug: "product-design", word: "product", templateId: "tpl-pm" },
-  {
-    slug: "marketing-sales-growth",
-    word: "marketing",
-    templateId: "tpl-perf-marketing",
-  },
-  {
-    slug: "consulting-ops-hr",
-    word: "consulting",
-    templateId: "tpl-consulting",
-  },
-  { slug: "finance-banking", word: "finance", templateId: "tpl-ib-finance" },
-];
-
-interface PlaceOption {
-  lead: string;
-  word: string;
-  city: IndiaCity;
-  icon: LucideIcon;
-}
-
-const PLACES: PlaceOption[] = [
-  { lead: "in", word: "Bengaluru", city: "Bengaluru", icon: MapPin },
-  { lead: "in", word: "Mumbai", city: "Mumbai", icon: MapPin },
-  { lead: "working", word: "remotely", city: "Remote (India)", icon: Wifi },
-  { lead: "in", word: "Hyderabad", city: "Hyderabad", icon: MapPin },
-  { lead: "in", word: "Gurugram", city: "Gurugram / NCR", icon: MapPin },
-  { lead: "in", word: "Pune", city: "Pune", icon: MapPin },
-];
-
-interface GoalOption {
-  id: "ats" | "fresher" | "immediate";
-  lead: string;
-  word: string;
-  icon: LucideIcon;
-  /** How a close-but-not-exact role falls short of this goal. */
-  miss: string | null;
-}
-
-// Each lead-in changes with its word, so every combination still reads as a sentence.
-const GOALS: GoalOption[] = [
-  {
-    id: "fresher",
-    lead: "open to",
-    word: "freshers",
-    icon: GraduationCap,
-    miss: "Needs experience",
-  },
-  {
-    id: "immediate",
-    lead: "starting",
-    word: "this month",
-    icon: CalendarCheck,
-    miss: "Longer notice",
-  },
-  {
-    id: "ats",
-    lead: "with a resume that",
-    word: "clears ATS",
-    icon: FileCheck2,
-    miss: null,
-  },
-];
-
-function goalParams(goal: GoalOption["id"]): Partial<JobFilterParams> {
-  if (goal === "fresher") return { experience: "Intern / Fresher" };
-  if (goal === "immediate") return { noticePeriod: "Immediate" };
-  return {};
-}
-
-type Combo = [track: number, place: number, goal: number];
-
-const newestFirst = (jobs: JobListing[]) =>
-  [...jobs].sort((a, b) => jobAgeDays(a) - jobAgeDays(b));
-
-function exactMatches([t, p, g]: Combo) {
-  return newestFirst(
-    filterJobs(ALL_JOBS, {
-      category: TRACKS[t].slug,
-      city: PLACES[p].city,
-      ...goalParams(GOALS[g].id),
-    }),
-  );
-}
-
-// The shuffle only lands on sentences that at least one real listing satisfies.
-const PLAYABLE: Combo[] = TRACKS.flatMap((_, t) =>
-  PLACES.flatMap((_, p) => GOALS.map((_, g) => [t, p, g] as Combo)),
-).filter((combo) => exactMatches(combo).length > 0);
 
 const sameCombo = (a: Combo, b: Combo) =>
   a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
@@ -146,58 +61,22 @@ const slotsChanged = (a: Combo, b: Combo) =>
   a.filter((v, i) => v !== b[i]).length;
 
 /** Swap one word at a time where possible, so each beat reads as a single edit to the sentence. */
-function nextCombo(current: Combo, previous: Combo | null): Combo {
-  const fresh = PLAYABLE.filter(
+function nextCombo(
+  playable: Combo[],
+  current: Combo,
+  previous: Combo | null,
+): Combo {
+  const fresh = playable.filter(
     (c) => !sameCombo(c, current) && !(previous && sameCombo(c, previous)),
   );
   const oneWord = fresh.filter((c) => slotsChanged(c, current) === 1);
   const pool = oneWord.length > 0 ? oneWord : fresh;
-  return pool[Math.floor(Math.random() * pool.length)];
-}
-
-const ROWS_SHOWN = 3;
-
-/**
- * Exact matches first. If there are fewer than three, fill with the nearest real roles and say how each
- * one differs, rather than inventing listings.
- */
-function rolesFor(combo: Combo) {
-  const [t, p, g] = combo;
-  const track = TRACKS[t];
-  const place = PLACES[p];
-  const goal = GOALS[g];
-  const exact = exactMatches(combo);
-  const placeMiss =
-    place.city === "Remote (India)" ? "Not remote" : "Other city";
-  const tiers: { jobs: JobListing[]; miss: string | null }[] = [
-    { jobs: exact, miss: null },
-    {
-      jobs: filterJobs(ALL_JOBS, { category: track.slug, city: place.city }),
-      miss: goal.miss,
-    },
-    {
-      jobs: filterJobs(ALL_JOBS, {
-        category: track.slug,
-        ...goalParams(goal.id),
-      }),
-      miss: placeMiss,
-    },
-    { jobs: filterJobs(ALL_JOBS, { category: track.slug }), miss: placeMiss },
-  ];
-  const rows: { job: JobListing; miss: string | null }[] = [];
-  for (const tier of tiers) {
-    for (const job of newestFirst(tier.jobs)) {
-      if (rows.length === ROWS_SHOWN) break;
-      if (!rows.some((r) => r.job.id === job.id))
-        rows.push({ job, miss: tier.miss });
-    }
-  }
-  return { rows, exactCount: exact.length };
+  return pool[Math.floor(Math.random() * pool.length)] ?? current;
 }
 
 // Short beat, quick swap: the sentence should feel like it is flicking through options, not presenting them.
 const BEAT_MS = 2000;
-const START: Combo = [1, 0, 2];
+const START: Combo = [1, 0, "ats"];
 const TILE_TILTS = ["-6deg", "-2deg", "3deg", "-3deg", "4deg", "-4deg"];
 
 function HandArrow({
@@ -237,7 +116,7 @@ function HandArrow({
   );
 }
 
-export function CareerSentenceBuilder() {
+export function CareerSentenceBuilder({ data }: { data: SentenceData }) {
   const [combo, setCombo] = useState<Combo>(START);
   const previousRef = useRef<Combo | null>(null);
   const [beat, setBeat] = useState(0);
@@ -253,8 +132,8 @@ export function CareerSentenceBuilder() {
   const track = TRACKS[t];
   const place = PLACES[p];
   const goal = GOALS[g];
-  const PlaceIcon = place.icon;
-  const GoalIcon = goal.icon;
+  const PlaceIcon = place.city === "Remote (India)" ? Wifi : MapPin;
+  const GoalIcon = GOAL_ICONS[g];
   const TrackIcon = CATEGORY_ICONS[track.slug];
   const selectedTile = CATEGORIES.findIndex((c) => c.slug === track.slug);
   const running = playing && onScreen && !held.hover && !held.focus;
@@ -291,32 +170,31 @@ export function CareerSentenceBuilder() {
     return () => ro.disconnect();
   }, [selectedTile]);
 
+  const playable = useMemo(() => playableCombos(data), [data]);
   const advance = useCallback(() => {
     setCombo((current) => {
-      const next = nextCombo(current, previousRef.current);
+      const next = nextCombo(playable, current, previousRef.current);
       previousRef.current = current;
       return next;
     });
     setBeat((b) => b + 1);
-  }, []);
+  }, [playable]);
 
   // A tap on a word steers by hand: that slot moves on and the shuffle pauses so the choice stays put.
   function steer(slot: 0 | 1 | 2) {
-    const sizes = [TRACKS.length, PLACES.length, GOALS.length];
     setPlaying(false);
     setCombo((current) => {
       previousRef.current = current;
-      const next = [...current] as Combo;
-      next[slot] = (current[slot] + 1) % sizes[slot];
-      return next;
+      const [t, p, g] = current;
+      if (slot === 0) return [(t + 1) % TRACKS.length, p, g];
+      if (slot === 1) return [t, (p + 1) % PLACES.length, g];
+      const { goals } = data;
+      return [t, p, goals[(goals.indexOf(g) + 1) % goals.length]];
     });
   }
 
-  const { rows, exactCount } = useMemo(() => rolesFor(combo), [combo]);
-  const trackCount = useMemo(
-    () => ALL_JOBS.filter((j) => j.category === track.slug).length,
-    [track.slug],
-  );
+  const { rows, exactCount } = matchFor(data, combo);
+  const trackCount = data.trackCounts[track.slug] ?? 0;
 
   const primary = useMemo(() => {
     if (goal.id === "ats") {
@@ -335,7 +213,7 @@ export function CareerSentenceBuilder() {
     };
   }, [goal.id, track.templateId, track.slug, place.city, exactCount]);
 
-  const comboKey = combo.join("-");
+  const sentenceKey = combo.join("-");
 
   return (
     <section
@@ -541,10 +419,11 @@ export function CareerSentenceBuilder() {
             Roles that fit
           </h3>
           <ul
-            key={comboKey}
+            key={sentenceKey}
             className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3"
           >
-            {rows.map(({ job, miss }, i) => {
+            {rows.map(({ jobId, miss }, i) => {
+              const job = data.jobs[jobId];
               return (
                 <li
                   key={job.id}

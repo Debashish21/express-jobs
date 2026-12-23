@@ -52,7 +52,10 @@ export function formatPageCount(pages: number): string {
   return `~${pages} pages`;
 }
 
+/** "1,959", with Indian digit grouping. */
+export const formatCount = (count: number) => count.toLocaleString("en-IN");
+
 /** "1 role", "3 roles". Pass `many` for irregular plurals. */
 export function plural(count: number, one: string, many = `${one}s`): string {
-  return `${count} ${count === 1 ? one : many}`;
+  return `${formatCount(count)} ${count === 1 ? one : many}`;
 }

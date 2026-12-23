@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
 import { ALL_JOBS } from "@/data/jobs";
 import type { CategorySlug, JobListing } from "@/types/portal";
@@ -6,9 +7,8 @@ import { CLOSED_PAGE_DAYS } from "@/lib/liveness";
 
 /**
  * Where the job pages get their jobs. The 60 sample jobs by default; the real jobs in Supabase when
- * JOBS_SOURCE=live. A first slice of S0.8, so the daily run's output can be checked on the real pages:
- * only /jobs, the track pages and the job pages read from here so far (home, search and saved jobs
- * still use the samples). Server components only.
+ * JOBS_SOURCE=live. The home page, menu, /jobs, track pages and job pages read from here; saved jobs,
+ * the resume check, interview prep and the MCP server still use the samples (S0.8, S0.11). Server only.
  */
 export const LIVE = process.env.JOBS_SOURCE === "live";
 
@@ -111,6 +111,46 @@ export const listJobs = cache(async (): Promise<JobListing[]> => {
 
 export async function jobsByCategory(category: CategorySlug): Promise<JobListing[]> {
   return (await listJobs()).filter((j) => j.category === category);
+}
+
+export interface SiteCounts {
+  open: number;
+  byTrack: Partial<Record<CategorySlug, number>>;
+}
+
+function countTracks(categories: CategorySlug[]): SiteCounts {
+  const byTrack: SiteCounts["byTrack"] = {};
+  for (const c of categories) byTrack[c] = (byTrack[c] ?? 0) + 1;
+  return { open: categories.length, byTrack };
+}
+
+const liveCounts = unstable_cache(
+  async (): Promise<SiteCounts> => {
+    const db = readClient();
+    const out: CategorySlug[] = [];
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await db.from("jobs").select("category").eq("status", "open").order("id").range(from, from + PAGE - 1);
+      if (error) throw new Error(`Counting jobs: ${error.message}`);
+      out.push(...data.map((r) => r.category as CategorySlug));
+      if (data.length < PAGE) return countTracks(out);
+    }
+  },
+  ["site-counts"],
+  { revalidate: 300 },
+);
+
+/**
+ * How many roles are open, for the menu on every page. Null when the database can't be reached: the
+ * menu then leaves the numbers out, so pages that need no jobs keep working.
+ */
+export async function siteCounts(): Promise<SiteCounts | null> {
+  if (!LIVE) return countTracks(ALL_JOBS.map((j) => j.category));
+  try {
+    return await liveCounts();
+  } catch (e) {
+    console.error(e);
+    return null;
+  }
 }
 
 /**

@@ -300,13 +300,16 @@ export function buildInterviewPrep({
   company,
   role,
   job: pinned,
+  jobs,
 }: {
   company?: string;
   role?: string;
   job?: JobListing;
+  /** The listings to look for the company in. */
+  jobs?: JobListing[];
 }): InterviewPrep {
   const companyName = pinned?.company ?? company?.trim() ?? "";
-  const openRoles = pinned ? [pinned] : companyName ? listingsAt(companyName) : [];
+  const openRoles = pinned ? [pinned] : companyName ? listingsAt(companyName, jobs) : [];
 
   // Prefer the listing whose title best matches the role asked about.
   let job = pinned ?? null;

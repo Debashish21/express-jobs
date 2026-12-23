@@ -13,18 +13,22 @@ import {
 } from "lucide-react";
 import { CATEGORIES } from "@/data/categories";
 import { CATEGORY_ICONS } from "@/data/category-icons";
-import { ALL_JOBS, getJobsByCategory } from "@/data/jobs";
+import type { SiteCounts } from "@/lib/jobs/source";
 import {
   usePortalState,
   type PortalTheme,
 } from "@/components/providers/PortalStateProvider";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { BrandLogo } from "@/components/ui/BrandMark";
+import { formatCount, plural } from "@/lib/format";
 import { usePresence } from "@/lib/use-presence";
 
-const TRACK_COUNTS = Object.fromEntries(
-  CATEGORIES.map((c) => [c.slug, getJobsByCategory(c.slug).length]),
-) as Record<string, number>;
+interface NavbarProps {
+  /** Null when the numbers couldn't be read; the menu then shows none. */
+  counts: SiteCounts | null;
+  /** The typical pay ranges describe the sample jobs, so they're off for real listings. */
+  showPay: boolean;
+}
 
 function Swatch({ theme }: { theme: PortalTheme }) {
   return (
@@ -64,8 +68,10 @@ const THEME_OPTIONS = [
 
 function TrackList({
   pathname,
+  counts,
+  showPay,
   onNavigate,
-}: {
+}: NavbarProps & {
   pathname: string;
   onNavigate?: () => void;
 }) {
@@ -95,10 +101,17 @@ function TrackList({
                 <span className="block truncate text-sm font-medium text-ink">
                   {category.name}
                 </span>
-                <span className="block text-[13px] tabular-nums text-muted">
-                  {TRACK_COUNTS[category.slug]} roles ·{" "}
-                  {category.typicalCtcLabel}
-                </span>
+                {(counts || showPay) && (
+                  <span className="block text-[13px] tabular-nums text-muted">
+                    {[
+                      counts &&
+                        plural(counts.byTrack[category.slug] ?? 0, "role"),
+                      showPay && category.typicalCtcLabel,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                )}
               </span>
             </Link>
           </li>
@@ -108,7 +121,7 @@ function TrackList({
   );
 }
 
-export function Navbar() {
+export function Navbar({ counts, showPay }: NavbarProps) {
   const pathname = usePathname();
   const { theme, setTheme, savedJobIds, setSavedDrawerOpen, lastAtsScore } =
     usePortalState();
@@ -278,6 +291,8 @@ export function Navbar() {
               >
                 <TrackList
                   pathname={pathname}
+            counts={counts}
+            showPay={showPay}
                   onNavigate={() => setTracksOpen(false)}
                 />
                 <Link
@@ -286,7 +301,7 @@ export function Navbar() {
                   className="group flex items-center justify-between rounded-xl border-t border-line px-3 py-2.5 text-sm font-medium text-accent-text transition-colors hover:bg-accent-soft"
                 >
                   <span className="tabular-nums">
-                    All {ALL_JOBS.length} open roles
+                    {counts ? `All ${formatCount(counts.open)} open roles` : "All open roles"}
                   </span>
                   <ArrowRight
                     className="size-4 transition-transform duration-200 group-hover:translate-x-0.5"
@@ -446,7 +461,7 @@ export function Navbar() {
             >
               All jobs
               <span className="text-sm tabular-nums text-muted">
-                {ALL_JOBS.length}
+                {counts && formatCount(counts.open)}
               </span>
             </Link>
           </div>
@@ -463,6 +478,8 @@ export function Navbar() {
           </p>
           <TrackList
             pathname={pathname}
+            counts={counts}
+            showPay={showPay}
             onNavigate={() => setMenuOpen(false)}
           />
           <Link

@@ -4,8 +4,7 @@ import { useState, type CSSProperties, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, ChevronDown, MapPin, Search } from "lucide-react";
-import { ALL_JOBS } from "@/data/jobs";
-import { computeHubMetrics } from "@/lib/job-filters";
+import type { CityCard } from "@/lib/home/sections";
 import { plural } from "@/lib/format";
 import { SectionHeading } from "@/components/home/SectionHeading";
 import { CityLandmark, hasLandmark } from "@/components/home/CityLandmarks";
@@ -15,27 +14,9 @@ import type { IndiaCity } from "@/types/portal";
 
 const REMOTE: IndiaCity = "Remote (India)";
 
-// Worked out once from the listings, busiest city first.
-const CITIES = computeHubMetrics(ALL_JOBS).map((hub) => {
-  const jobs = ALL_JOBS.filter((j) => j.city === hub.city);
-  // Companies hiring here, most roles first.
-  const byCompany = new Map<string, number>();
-  for (const j of jobs) byCompany.set(j.company, (byCompany.get(j.company) ?? 0) + 1);
-  return {
-    ...hub,
-    label: hub.city === REMOTE ? "Remote" : hub.city,
-    companies: [...byCompany.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name]) => name),
-  };
-});
-type City = (typeof CITIES)[number];
-
-// Cities with a landmark and a few roles get a postcard; the rest get a chip.
-const POSTCARDS = CITIES.filter((c) => hasLandmark(c.city) && c.openCount >= 3);
-const CHIPS = CITIES.filter((c) => !POSTCARDS.includes(c));
-
 const cityHref = (city: IndiaCity) => `/jobs?${new URLSearchParams({ city }).toString()}`;
 
-function SearchBar() {
+function SearchBar({ cities }: { cities: CityCard[] }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [city, setCity] = useState("");
@@ -88,7 +69,7 @@ function SearchBar() {
             className="h-11 w-full appearance-none rounded-full bg-surface-subtle pe-9 ps-10 text-[15px] font-medium text-ink focus:outline-none focus-visible:outline-2 focus-visible:outline-accent sm:w-auto"
           >
             <option value="">Any city</option>
-            {CITIES.map((c) => (
+            {cities.map((c) => (
               <option key={c.city} value={c.city}>
                 {c.label}
               </option>
@@ -124,7 +105,7 @@ function Cloud({ className }: { className: string }) {
   );
 }
 
-function Postcard({ city, index }: { city: City; index: number }) {
+function Postcard({ city, index }: { city: CityCard; index: number }) {
   const remote = city.city === REMOTE;
   // Alternate the clouds so a row of cards doesn't repeat itself.
   const flip = index % 2 === 1;
@@ -180,16 +161,16 @@ function Postcard({ city, index }: { city: City; index: number }) {
           </span>
           <span className="min-w-0 truncate">
             <span className="sr-only">Hiring: </span>
-            {city.companies.length === 1 ? (
+            {city.companyCount === 1 ? (
               city.companies[0]
             ) : (
               <>
                 <span className="hidden sm:inline">{city.companies[0]} and </span>
                 <span className="sm:hidden">
-                  {city.companies.length > 3 && <span aria-hidden="true">+{city.companies.length - 3}</span>}
-                  <span className="sr-only">{city.companies.length} companies</span>
+                  {city.companyCount > 3 && <span aria-hidden="true">+{city.companyCount - 3}</span>}
+                  <span className="sr-only">{city.companyCount} companies</span>
                 </span>
-                <span className="hidden sm:inline">{city.companies.length - 1} more</span>
+                <span className="hidden sm:inline">{city.companyCount - 1} more</span>
               </>
             )}
           </span>
@@ -199,27 +180,31 @@ function Postcard({ city, index }: { city: City; index: number }) {
   );
 }
 
-export function CitySearchSection() {
+export function CitySearchSection({ cities }: { cities: CityCard[] }) {
+  // Cities with a landmark and a few roles get a postcard; the rest get a chip.
+  const postcards = cities.filter((c) => hasLandmark(c.city) && c.openCount >= 3);
+  const chips = cities.filter((c) => !postcards.includes(c));
+
   return (
     <InViewSection aria-labelledby="cities-heading" className="bg-bg py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-end lg:gap-16">
           <SectionHeading id="cities-heading" lead="Search by city." tail="Or skip the commute." />
-          <SearchBar />
+          <SearchBar cities={cities} />
         </div>
 
         <ul className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:mt-12 lg:grid-cols-3 lg:gap-5">
-          {POSTCARDS.map((c, i) => (
+          {postcards.map((c, i) => (
             <li key={c.city} className="min-w-0">
               <Postcard city={c} index={i} />
             </li>
           ))}
         </ul>
 
-        {CHIPS.length > 0 && (
+        {chips.length > 0 && (
           <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2">
             <span className="text-[14px] text-muted">Also hiring in</span>
-            {CHIPS.map((c) => (
+            {chips.map((c) => (
               <Link
                 key={c.city}
                 href={cityHref(c.city)}
