@@ -5,13 +5,8 @@ import { useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, ChevronDown, MapPin, Search } from "lucide-react";
+import { formatCount } from "@/lib/format";
 import { INDIA_CITIES } from "@/data/india-locations";
-import { ALL_JOBS } from "@/data/jobs";
-
-// Built from the listings themselves so the strip never names a company we don't list.
-const HIRING_COMPANIES = Array.from(new Set(ALL_JOBS.map((j) => j.company)))
-  .filter((name) => name.length <= 14)
-  .slice(0, 16);
 
 const QUICK_FILTERS = [
   { label: "GenAI", href: "/jobs?q=GenAI" },
@@ -21,7 +16,14 @@ const QUICK_FILTERS = [
 
 const delay = (ms: number) => ({ "--delay": `${ms}ms` }) as CSSProperties;
 
-export function HeroSearch() {
+export function HeroSearch({
+  openCount,
+  companies,
+}: {
+  openCount: number;
+  /** From the listings themselves, so the strip never names a company we don't list. */
+  companies: string[];
+}) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [city, setCity] = useState("all");
@@ -44,7 +46,7 @@ export function HeroSearch() {
           className="reveal group inline-flex items-center gap-3 rounded-full border border-white/15 bg-white/[0.08] py-1 pe-1.5 ps-3.5 text-[13px] text-white/90 backdrop-blur-md transition-colors duration-200 hover:bg-white/[0.13]"
         >
           <span className="tabular-nums">
-            {ALL_JOBS.length} open roles across India
+            {formatCount(openCount)} open roles across India
           </span>
           <span className="inline-flex h-7 items-center gap-1 rounded-full border-s border-white/15 ps-3 pe-2 font-medium text-white">
             Browse
@@ -180,7 +182,7 @@ export function HeroSearch() {
             aria-label="Companies with open roles"
           >
             {[0, 1].map((copy) =>
-              HIRING_COMPANIES.map((company) => (
+              companies.map((company) => (
                 <li
                   key={`${company}-${copy}`}
                   aria-hidden={copy === 1 || undefined}

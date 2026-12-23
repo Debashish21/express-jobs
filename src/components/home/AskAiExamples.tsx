@@ -37,6 +37,8 @@ export type AskAiExample =
       ask: string;
       tool: string;
       company: string;
+      /** False when the rounds are the usual ones for this kind of employer. */
+      fromListing: boolean;
       rounds: { name: string; question: string }[];
     };
 
@@ -147,11 +149,16 @@ function Answer({ example }: { example: AskAiExample }) {
   }
 }
 
-const NOTES: Record<AskAiExample["kind"], string> = {
-  search: "Every result links to the full listing, with the apply link.",
-  fit: "Scored against the listing’s own requirements. The resume is not stored.",
-  prep: "Rounds from the company’s listing here. The questions are practice questions, not ones reported from real interviews.",
-};
+function note(example: AskAiExample): string {
+  switch (example.kind) {
+    case "search":
+      return "Every result links to the full listing, with the apply link.";
+    case "fit":
+      return "Scored against the listing’s own requirements. The resume is not stored.";
+    case "prep":
+      return `${example.fromListing ? "Rounds from the company’s listing here." : "The usual rounds for this kind of employer."} The questions are practice questions, not ones reported from real interviews.`;
+  }
+}
 
 export function AskAiExamples({ examples }: { examples: AskAiExample[] }) {
   const [index, setIndex] = useState(0);
@@ -210,7 +217,7 @@ export function AskAiExamples({ examples }: { examples: AskAiExample[] }) {
         </div>
 
         <p className="mt-4 border-t border-line pt-4 text-[13px] leading-relaxed text-muted">
-          {NOTES[example.kind]}
+          {note(example)}
         </p>
       </div>
     </div>

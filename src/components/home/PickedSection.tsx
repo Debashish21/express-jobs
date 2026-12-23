@@ -46,7 +46,7 @@ const STEPS: {
   {
     icon: ListChecks,
     title: "Look like the fit",
-    body: "Salary, notice and experience on every listing, so you only apply where you already match.",
+    body: "Skills, experience and location laid out the same way on every listing, so you only apply where you already match.",
     label: "made the shortlist",
     ms: 3000,
   },

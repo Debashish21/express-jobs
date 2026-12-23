@@ -1,60 +1,11 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { ArrowRight, Lock } from "lucide-react";
-import { ALL_JOBS } from "@/data/jobs";
-import { SAMPLE_RESUME_TEXT } from "@/data/ats-taxonomy";
-import { buildJobJdText, filterJobs } from "@/lib/job-filters";
-import { computeHiringPatterns } from "@/lib/hiring-patterns";
-import { runAtsScan } from "@/lib/ats-engine";
-import { buildInterviewPrep } from "@/lib/interview-prep";
-import { formatSalary } from "@/lib/format";
+import type { HiringPatterns } from "@/lib/hiring-patterns";
+import type { HomeExamples } from "@/lib/home/examples";
 import { SectionHeading } from "@/components/home/SectionHeading";
-import { McpDemo, type McpDemoScript } from "@/components/home/McpDemo";
+import { McpDemo } from "@/components/home/McpDemo";
 import { InViewSection } from "@/components/ui/InViewSection";
-
-// ---------- Data: all computed at build time from the real listings and the real engine ----------
-
-const DEMO_JOBS = filterJobs(ALL_JOBS, {
-  category: "software-cloud-security",
-  city: "Remote (India)",
-  sort: "ctc-desc",
-}).slice(0, 2);
-const DEMO_SCAN = runAtsScan(SAMPLE_RESUME_TEXT, buildJobJdText(DEMO_JOBS[0]));
-const PREP = buildInterviewPrep({ company: "Bain" });
-const PREP_ROUND = PREP.rounds.find((r) => r.kind === "case") ?? PREP.rounds[0];
-const SCRIPTS: McpDemoScript[] = [
-  {
-    kind: "search",
-    ask: "Remote engineering roles, best paid first",
-    jobs: DEMO_JOBS.map((j) => ({
-      title: j.title,
-      company: j.company,
-      salary: formatSalary(j.salary),
-      slug: j.slug,
-    })),
-    fit: { score: DEMO_SCAN.overallScore, verdict: DEMO_SCAN.verdict },
-  },
-  {
-    kind: "prep",
-    ask: "I have a Bain interview next week. Help me prep.",
-    company: PREP.company,
-    rounds: PREP.rounds.map((r) => r.name),
-    // The shortest of the round's practice questions: it has to read at a glance.
-    practice: {
-      round: PREP_ROUND.name,
-      question: [...PREP_ROUND.practice].sort((a, b) => a.length - b.length)[0],
-    },
-  },
-];
-
-const SAMPLE = runAtsScan(
-  SAMPLE_RESUME_TEXT,
-  buildJobJdText(ALL_JOBS.find((j) => j.featured) ?? ALL_JOBS[0]),
-);
-const MISSING = SAMPLE.missingCriticalKeywords.slice(0, 2);
-
-const PATTERNS = computeHiringPatterns(ALL_JOBS);
-const MAX_WEEK = Math.max(...PATTERNS.weeks.map((w) => w.count));
 
 const STAGE_TINT =
   "bg-[color-mix(in_oklab,var(--accent-soft),var(--surface)_45%)]";
@@ -156,7 +107,15 @@ function FeatureCard({
 
 // ---------- Section ----------
 
-export function FeaturesSection() {
+export function FeaturesSection({
+  examples,
+  patterns,
+}: {
+  examples: Pick<HomeExamples, "demo" | "resume">;
+  patterns: HiringPatterns;
+}) {
+  const { resume } = examples;
+  const maxWeek = Math.max(1, ...patterns.weeks.map((w) => w.count));
   return (
     <InViewSection
       aria-labelledby="features-heading"
@@ -201,7 +160,7 @@ export function FeaturesSection() {
             <div
               className={`relative h-[22rem] overflow-hidden sm:h-[24rem] lg:h-auto lg:min-h-[25rem] ${STAGE_TINT}`}
             >
-              <McpDemo scripts={SCRIPTS} />
+              <McpDemo scripts={examples.demo} />
             </div>
           </article>
 
@@ -211,13 +170,13 @@ export function FeaturesSection() {
             body="Your resume read the way a hiring filter reads it, against the exact listing. It never leaves your browser."
             href="/ats-scanner"
             panel={
-              <Panel
+              resume && <Panel
                 label="Match score"
-                value={<span className="text-success">{SAMPLE.verdict}</span>}
+                value={<span className="text-success">{resume.verdict}</span>}
               >
                 <p className="flex items-baseline gap-1">
                   <span className="font-display text-[34px] font-semibold leading-none tracking-[-0.035em] tabular-nums text-ink">
-                    {SAMPLE.overallScore}
+                    {resume.score}
                   </span>
                   <span className="text-[13px] font-medium text-muted">
                     /100
@@ -228,19 +187,19 @@ export function FeaturesSection() {
                     className="grow-x block h-full rounded-full bg-success"
                     style={
                       {
-                        width: `${SAMPLE.overallScore}%`,
+                        width: `${resume.score}%`,
                         "--delay": "150ms",
                       } as CSSProperties
                     }
                   />
                 </span>
-                {MISSING.length > 0 && (
+                {resume.missing.length > 0 && (
                   <>
                     <p className="mt-4 text-[12px] font-medium text-muted">
                       Missing from your resume
                     </p>
                     <p className="mt-1.5 flex flex-wrap gap-1.5">
-                      {MISSING.map((k) => (
+                      {resume.missing.map((k) => (
                         <span
                           key={k}
                           className="rounded-md bg-danger-soft px-2 py-0.5 text-[12px] font-medium text-danger"
@@ -258,22 +217,19 @@ export function FeaturesSection() {
           <FeatureCard
             eyebrow="Hiring patterns"
             title="Apply while they’re hiring."
-            body={`${PATTERNS.windowDays} days of postings by week, track and city, so you move while a team is growing.`}
+            body={`${patterns.windowDays} days of postings by week, track and city, so you move while a team is growing.`}
             href="/jobs?postedWithin=7&sort=newest"
             panel={
               <Panel
-                label="Roles posted per week"
+                label="By week posted"
                 value={
-                  PATTERNS.weekOverWeekPct !== null && (
-                    <span className="tabular-nums text-success">
-                      {PATTERNS.weekOverWeekPct >= 0 ? "+" : ""}
-                      {PATTERNS.weekOverWeekPct}%
-                    </span>
-                  )
+                  <span className="tabular-nums">
+                    {patterns.weeks.at(-1)?.count ?? 0} this week
+                  </span>
                 }
               >
                 <ol className="flex h-[8.5rem] items-end gap-3">
-                  {PATTERNS.weeks.map((w, i) => (
+                  {patterns.weeks.map((w, i) => (
                     <li
                       key={w.label}
                       className="flex h-full flex-1 flex-col items-center justify-end gap-1.5"
@@ -289,7 +245,7 @@ export function FeaturesSection() {
                         }`}
                         style={
                           {
-                            height: `${(w.count / MAX_WEEK) * 58}%`,
+                            height: `${(w.count / maxWeek) * 58}%`,
                             "--delay": `${120 + i * 90}ms`,
                           } as CSSProperties
                         }

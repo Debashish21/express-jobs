@@ -5,6 +5,7 @@ import { PortalStateProvider } from "@/components/providers/PortalStateProvider"
 import { Navbar } from "@/components/layout/Navbar";
 import { SavedJobsDrawer } from "@/components/layout/SavedJobsDrawer";
 import { Footer } from "@/components/layout/Footer";
+import { LIVE, siteCounts } from "@/lib/jobs/source";
 import { ToastViewport } from "@/components/ui/ToastViewport";
 
 // Figtree carries the headlines and the wordmark; Inter carries everything people read and scan.
@@ -40,11 +41,12 @@ export const viewport: Viewport = {
 // Applies the saved theme before first paint so there is no flash of the wrong colours.
 const THEME_INIT_SCRIPT = `(function(){try{var t=(localStorage.getItem("expressjobs:theme")||localStorage.getItem("careersetu:theme"));document.documentElement.dataset.theme=t==="green"?"green":"blue";}catch(e){}})();`;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const counts = await siteCounts();
   return (
     <html
       lang="en-IN"
@@ -63,7 +65,7 @@ export default function RootLayout({
           Skip to content
         </a>
         <PortalStateProvider>
-          <Navbar />
+          <Navbar counts={counts} showPay={!LIVE} />
           <main id="main-content" className="flex-1">
             {children}
           </main>
