@@ -27,6 +27,8 @@ interface PortalStateContextValue {
   savedJobIds: string[];
   toggleSaveJob: (jobId: string, jobTitle?: string) => void;
   isJobSaved: (jobId: string) => boolean;
+  /** Removes these saved ids at once, with one Undo. */
+  removeSavedJobs: (jobIds: string[]) => void;
   clearSavedJobs: () => void;
   savedDrawerOpen: boolean;
   setSavedDrawerOpen: (open: boolean) => void;
@@ -271,15 +273,22 @@ export function PortalStateProvider({ children }: { children: React.ReactNode })
     [pushToast, writeSaved],
   );
 
-  const clearSavedJobs = useCallback(() => {
-    const previous = savedRef.current;
-    if (previous.length === 0) return;
-    writeSaved([]);
-    pushToast(`Cleared ${previous.length === 1 ? "1 saved role" : `${previous.length} saved roles`}`, "default", {
-      label: "Undo",
-      onClick: () => writeSaved(previous),
-    });
-  }, [pushToast, writeSaved]);
+  const removeSavedJobs = useCallback(
+    (jobIds: string[]) => {
+      const previous = savedRef.current;
+      const next = previous.filter((id) => !jobIds.includes(id));
+      const removed = previous.length - next.length;
+      if (removed === 0) return;
+      writeSaved(next);
+      pushToast(`Cleared ${removed === 1 ? "1 saved role" : `${removed} saved roles`}`, "default", {
+        label: "Undo",
+        onClick: () => writeSaved(previous),
+      });
+    },
+    [pushToast, writeSaved],
+  );
+
+  const clearSavedJobs = useCallback(() => removeSavedJobs(savedRef.current), [removeSavedJobs]);
 
   const isJobSaved = useCallback((jobId: string) => savedJobIds.includes(jobId), [savedJobIds]);
 
@@ -302,6 +311,7 @@ export function PortalStateProvider({ children }: { children: React.ReactNode })
       savedJobIds,
       toggleSaveJob,
       isJobSaved,
+      removeSavedJobs,
       clearSavedJobs,
       savedDrawerOpen,
       setSavedDrawerOpen,
@@ -319,6 +329,7 @@ export function PortalStateProvider({ children }: { children: React.ReactNode })
       savedJobIds,
       toggleSaveJob,
       isJobSaved,
+      removeSavedJobs,
       clearSavedJobs,
       savedDrawerOpen,
       resumeSkills,

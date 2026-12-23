@@ -7,7 +7,7 @@ import { CLOSED_PAGE_DAYS } from "@/lib/liveness";
 
 /**
  * Where the job pages get their jobs. The 60 sample jobs by default; the real jobs in Supabase when
- * JOBS_SOURCE=live. The home page, menu, /jobs, track pages and job pages read from here; saved jobs,
+ * JOBS_SOURCE=live. The home page, menu, /jobs, track pages, job pages and saved jobs read from here;
  * the resume check, interview prep and the MCP server still use the samples (S0.8, S0.11). Server only.
  */
 export const LIVE = process.env.JOBS_SOURCE === "live";
@@ -151,6 +151,35 @@ export async function siteCounts(): Promise<SiteCounts | null> {
     console.error(e);
     return null;
   }
+}
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const ID_BATCH = 100; // Ids go in the request's URL, so keep each one short.
+
+/**
+ * The jobs with these ids, slim, in no set order: open ones, and ones that closed in the last 7 days.
+ * Any other id is left out, including the sample jobs' ids when the site is on real jobs.
+ */
+export async function jobsByIds(ids: string[]): Promise<JobListing[]> {
+  if (!LIVE) return ALL_JOBS.filter((j) => ids.includes(j.id)).map(toListItem);
+  const real = ids.filter((id) => UUID.test(id));
+  if (real.length === 0) return [];
+  const db = readClient();
+  const since = new Date(Date.now() - CLOSED_PAGE_DAYS * 86_400_000).toISOString();
+  const batches: string[][] = [];
+  for (let i = 0; i < real.length; i += ID_BATCH) batches.push(real.slice(i, i + ID_BATCH));
+  const pages = await Promise.all(
+    batches.map(async (batch) => {
+      const { data, error } = await db
+        .from("jobs")
+        .select(`${LIST_COLUMNS}, closed_at`)
+        .in("id", batch)
+        .or(`status.eq.open,closed_at.gt.${since}`);
+      if (error) throw new Error(`Reading saved jobs: ${error.message}`);
+      return (data ?? []) as unknown as JobRow[];
+    }),
+  );
+  return pages.flat().map((r) => toListItem(rowToListing(r)));
 }
 
 /**
