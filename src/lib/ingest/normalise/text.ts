@@ -92,22 +92,30 @@ export function htmlToText(html: string): string {
     .replace(/<li[^>]*>/gi, "\n• ")
     .replace(/<(br|\/p|\/div|\/li|\/ul|\/ol|\/h[1-6]|h[1-6][^>]*|p[^>]*|div[^>]*|tr)\s*\/?>/gi, "\n")
     .replace(/<[^>]+>/g, " ");
-  const lines = decodeEntities(text)
+  // Twice: some boards escape their text once more than they should ("&amp;quot;").
+  const lines = decodeEntities(decodeEntities(text))
     .replace(/ /g, " ")
     .replace(/[ \t]+/g, " ")
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean)
     .map((l) => (TYPED_BULLET.test(l) ? `• ${l.replace(TYPED_BULLET, "")}` : l))
-    .filter((l) => l !== "•");
+    .map((l) => l.trim());
   const joined: string[] = [];
   for (const line of lines) {
     const prev = joined[joined.length - 1];
-    if (prev !== undefined && /^[a-z(]/.test(line) && !/[.!?:]$/.test(prev))
+    // "<li><p>text</p></li>" leaves the mark on a line of its own: put it back on its text.
+    if (prev === "•") joined[joined.length - 1] = line.startsWith("•") ? line : `• ${line}`;
+    else if (prev !== undefined && /^[a-z(]/.test(line) && !/[.!?:]$/.test(prev))
       joined[joined.length - 1] = `${prev} ${line}`;
     else joined.push(line);
   }
-  return joined.flatMap(unglue).join("\n");
+  return joined
+    .filter((l) => l !== "•")
+    // "DevOps practices.Tasks / Responsibilities:": a full stop with no space after it is a lost line break.
+    .flatMap((l) => l.split(/(?<=\b[a-z]{4,}\.)(?=[A-Z][a-z]{2,})/))
+    .flatMap(unglue)
+    .join("\n");
 }
 
 export type SectionKind = "about" | "role" | "responsibilities" | "requirements" | "preferred" | "process" | "benefits" | "other";
@@ -116,19 +124,44 @@ const HEADINGS: Array<[SectionKind, RegExp]> = [
   ["process", /\b(interview|hiring|selection|recruitment) process\b|\bwhat to expect\b/i],
   ["preferred", /\b(preferred|nice[- ]to[- ]have|good[- ]to[- ]have|bonus|plus points?|desirable|added advantage)\b/i],
   ["benefits", /\b(benefits|perks|what we offer|why join|why you'll love|compensation|our offer)\b/i],
-  ["responsibilities", /\b(responsibilit(y|ies)|what you('| wi)ll do|what you will be doing|your (role|day|impact|mission)|key (tasks|duties|accountabilities)|duties|in this role|the job|job description|day[- ]to[- ]day|what you'll own|you will)\b/i],
-  ["requirements", /\b(requirements?|qualifications?|what you('| wi)ll (need|bring)|what (we're|we are) looking for|what we look for|who we('re| are) looking for|(the )?ideal candidate|who you are|about you|must[- ]haves?|skills|experience|you have|you bring|candidate profile|desired (candidate|profile|skills?)|candidate requirements|eligibility|education)\b/i],
+  ["responsibilities", /\b(responsibilit(y|ies)|(what|things) you('| wi)ll (do|be doing|work on|drive|own)|what (will|would) (you|i) (do|be doing|work on|own)|what you do|impact you('| wi)ll (have|make)|within .{3,30} you will|your (role|day|impact|mission)|key (tasks|duties|accountabilities)|duties|in this role|the job|job description|day[- ]to[- ]day|you will(?! (need|bring|have)))\b/i],
+  ["requirements", /\b(requirements?|qualifications?|what you('| wi)ll (need|bring|have)|what you (need|bring)|(what|who) (we're|we are) looking for|(we're|we are) looking for someone (who|with)|what we look for|(the )?ideal candidate|who you are|about you|must[- ]haves?|you have|you bring|candidate profile|desired (candidate|profile|skills?)|candidate requirements|eligibility)\b/i],
   // "About the team" is usually a blurb about the team, not the job, so it counts as "about".
   ["role", /\b(about the (role|job|position)|role (overview|summary)|position (summary|overview)|the role|the opportunity|overview)\b/i],
   ["about", /\b(about (us|the company|the team)|who we are|company description|about [a-z]+)\b/i],
 ];
 
+/**
+ * "Skills", "experience" and "education" name a section only among words like these ("Technical
+ * Skills", "Experience & Education"). "Good hands-on experience in C++" is a requirement itself.
+ */
+const SKILL_WORDS = /\b(skills?|skillsets?|experience|education|knowledge|competenc(y|ies)|expertise)\b/i;
+const SKILL_HEADING =
+  /^(?:(?:skills?|skillsets?|experience|education|educational|knowledge|competenc(?:y|ies)|expertise|technical|functional|professional|work|relevant|required|require|requirement|mandatory|must|have|key|core|primary|secondary|minimum|basic|essential|needed|necessary|specific|job|your|the|and|or|background|abilities|attributes|qualification|specialization|soft|domain|years|of|other|top|role|what|which|you|you'll|will|do|i|we|we're|are|should|need|bring|looking|for|with|to|help|succeed|superpowers)\b[\s&/,()+-]*)+$/i;
+
 /** Is this line a section heading? Short, not a list item, and either ends in ":" or names a known section. */
-function headingKind(line: string): SectionKind | null {
-  if (line.startsWith("•") || line.length > 70) return null;
+function headingKind(raw: string): SectionKind | null {
+  if (raw.startsWith("•") || raw.length > 70) return null;
+  // Without a number, emoji or asterisks around it ("8. Key Skills", "**What skills do I need?**").
+  const line = raw.replace(/[‘’]/g, "'").replace(/^(\d{1,2}[.)]\s*|[^\w(]+)+|\*+$/g, "");
   const known = HEADINGS.find(([, re]) => re.test(line))?.[0];
+  // "Knowledge of SQL is preferred." is a wish, not a heading.
+  if (known === "preferred" && !/:\s*$/.test(line) && /\.$|\b(is|are|would be|will be|an added|degree)\b/i.test(line)) return null;
   if (known) return known;
+  if (/^(mandatory|must|required)\W*$/i.test(line)) return "requirements";
+  const colon = /[:?]\s*$/.test(line);
+  if (SKILL_WORDS.test(line) && (colon || SKILL_HEADING.test(line.replace(/\([^)]*\)/g, "").replace(/[\s:?.-]+$/, "")))) return "requirements";
   return /:\s*$/.test(line) && line.split(" ").length <= 8 ? "other" : null;
+}
+
+/** "Technical Skills:The Software Architect will…": a known heading with its text on the same line. */
+function headingWithText(line: string): { kind: SectionKind; heading: string; rest: string } | null {
+  const m = /^([A-Za-z][^:•]{3,45}):\s*(\S.{2,})$/.exec(line);
+  if (!m) return null;
+  const kind = headingKind(m[1]);
+  // "Education: Any Graduate" is short but clear; other headings need a real line after them.
+  if (m[2].length < 40 && !/^(education|qualifications?|experience|skills?)$/i.test(m[1].trim())) return null;
+  return kind ? { kind, heading: m[1], rest: m[2] } : null;
 }
 
 export interface Section {
@@ -147,8 +180,10 @@ export interface Section {
 export function splitSections(text: string): Section[] {
   const sections: Section[] = [{ kind: "role", heading: "", lines: [] }];
   for (const line of text.split("\n")) {
+    const inline = headingWithText(line);
     const kind = headingKind(line);
-    if (kind) sections.push({ kind, heading: line.replace(/[:\s-]+$/, ""), lines: [] });
+    if (inline) sections.push({ kind: inline.kind, heading: inline.heading, lines: [inline.rest] });
+    else if (kind) sections.push({ kind, heading: line.replace(/[:\s-]+$/, ""), lines: [] });
     else sections[sections.length - 1].lines.push(line);
   }
   let parent: SectionKind | null = null;
@@ -167,15 +202,33 @@ export function sectionItems(sections: Section[], kind: SectionKind, max = 8): s
   const items: string[] = [];
   for (const s of sections.filter((x) => x.kind === kind)) {
     for (const line of s.lines) {
-      const item = line.replace(/^[•\-*●▪◦·]\s*/, "").trim();
+      const item = line.replace(/^(?:[•\-*●▪◦·]\s*|'(?=-)|\.\s+)+/, "").trim();
       if (item.length < 3 || item.length > 400) continue;
       // "Location: Bangalore" is a fact we already show, not a duty or requirement.
       if (/^(job |work )?location\s*:/i.test(item)) continue;
+      // SmartRecruiters' own title for its last box, and recruiter tags ("#LI-Hybrid").
+      if (/^additional information:?$|^#?LI-\w+/i.test(item)) continue;
       items.push(item);
       if (items.length >= max) return items;
     }
   }
   return items;
+}
+
+/**
+ * A posting someone made to try out their hiring software (Whatfix "test", Unacademy "Test Jerin").
+ * Only clear signs count, as a dropped real job is worse than a listed test: a title that is just
+ * "test", "Test …" with next to no text, filler text, or the same short line over and over.
+ */
+export function isTestPosting(title: string, text: string): boolean {
+  if (/^(test|testing|dummy|demo)( ?(job|posting|role|\d+))?$/i.test(title)) return true;
+  const body = text
+    .split("\n")
+    .filter((l) => !/^((company|job) description|qualifications|additional information)$/i.test(l))
+    .join(" ");
+  if (body.length < 100 && /^test\b(?! (engineer|lead|manager|analyst|architect|specialist|automation))/i.test(title)) return true;
+  if (body.length < 300 && /\b(lorem ipsum|blah blah)\b/i.test(body)) return true;
+  return /(\b[a-z][a-z ]{3,40}\b)(?:[\s•]+\1\b){4,}/i.test(body.slice(0, 2000));
 }
 
 /** The listing text without the company blurb and benefits, so skills come from the job itself. */
@@ -189,6 +242,9 @@ export function jobText(sections: Section[]): string {
 /** Words that show a paragraph is about the job rather than the company. */
 const ROLE_CUES =
   /\b(you will|you'll|you’ll|you would|this role|the role|this position|we('re| are) (looking|hiring|seeking)|as (a|an) [a-z]|responsible for|your (role|job|mission|day)|the team|our team|in this role)\b/i;
+/** How a paragraph about the job opens. */
+const ROLE_OPENING =
+  /^(the [A-Za-z/&() -]{4,60} (will|is responsible)|in this role|this role|as (a|an|our) |you will |you['’]ll |we(['’]re| are) (looking|hiring|seeking))/i;
 /** Words that mark a company profile. */
 const BLURB_CUES =
   /\b(nasdaq|nyse|founded|headquartered|fortune \d+|worldwide|around the world|millions of|leading (provider|platform|company)|unicorn)\b/i;
@@ -211,9 +267,11 @@ export function summarise(sections: Section[], company: string): string {
   let best = { score: 0, text: "" };
   for (const s of sections) {
     const roleHeading = s.kind === "role" && Boolean(s.heading);
-    if (s.kind !== "role" && s.kind !== "other" && s.kind !== "responsibilities") continue;
+    if (s.kind !== "role" && s.kind !== "other" && s.kind !== "responsibilities" && s.kind !== "requirements") continue;
     for (const l of s.lines) {
       if (l.length < 60 || l.startsWith("•") || /^[a-z]/.test(l)) continue;
+      // Under a requirements heading, only a paragraph that opens like a role description counts.
+      if (s.kind === "requirements" && !ROLE_OPENING.test(l)) continue;
       const cue = ROLE_CUES.test(l.slice(0, 200));
       // "As an engineer at Acme, you will…" names the company but is about the job.
       const company = startsWithCompany.test(l) ? 3 : !cue && namesCompany.test(l.slice(0, 150)) ? 2 : 0;
@@ -223,7 +281,7 @@ export function summarise(sections: Section[], company: string): string {
     }
   }
   if (best.score >= 1) return clip(best.text, 280);
-  const duty = (sections.find((s) => s.kind === "responsibilities")?.lines[0] ?? "").replace(/^[•\-*]\s*/, "");
+  const duty = (sections.find((s) => s.kind === "responsibilities")?.lines[0] ?? "").replace(/^(?:[•\-*]\s*|\.\s+)+/, "");
   return duty.length >= 30 ? clip(duty, 280) : "";
 }
 

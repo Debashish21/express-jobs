@@ -17,6 +17,9 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 
 - S0.7 Deduplication · milestone: C · size: S · features: M3 · owner: Claude · needs: S0.5, P4
   - Reposts: Bosch re-publishes jobs under a new number (the old one closes, the new one opens the same day, the old link opens the new posting). Treat as a repost, not a new job; S0.8b gives reposts no Fresh stamp.
+- S0.7b Quality tune-up after more companies · milestone: D · size: S · features: M2, M3 · owner: Claude · needs: S0.7, S0.12, S0.3b
+  - New boards write listings in new ways. Once the registry has grown (at ~150 companies, then at 400), and after each new kind of board (S0.10), compare by company: no duties, no requirements, no summary, stray codes, test postings, duplicates.
+  - Fix only patterns that affect many jobs, each with a test from a real listing. Recheck duplicates on a hand-checked sample of 300 (target under 3%).
 - P4 One meaning vector (embedding) per job · milestone: C · size: M · owner: Claude · needs: P2
   - A small open model on the GitHub runner, stored in Supabase with pgvector; each job embedded once (the fingerprint says when it changed).
   - One vector serves four features: duplicates and reposts with reworded titles (S0.7); nearest-match tracks from our ~530 labelled jobs, so only unclear jobs go to Gemini; "jobs like this" and meaning-based search (S0.8); résumé matching (S0.11).
@@ -25,15 +28,6 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
   - Each step stays only if it scores better on the labelled sets.
 - S0.12 Quality report (internal page) · milestone: C · size: S · owner: Claude · needs: S0.6, S0.7
   - Daily dead-link rate from `link_checks`; open jobs unseen in 24 h. Also flag junk postings: some SmartRecruiters boards list test jobs (Whatfix "test", Unacademy "test-jerin").
-- B1 Listing text: leftover clean-up · milestone: C · size: S · owner: Claude · needs: S0.5
-  - A short line that mentions experience or skills is taken for a heading ("Good hands-on experience in C++"), so the next lines land in the wrong section.
-  - When a heading is glued in front of the role paragraph ("Technical Skills:The Software Architect will…"), that paragraph counts as requirements and the job gets no summary (8 Bosch jobs).
-  - A single glued word in a line is left as it is on purpose (could be a product name); some remain.
-  - Still after PR #8: ~216 jobs with no summary, 478 with no duties found, 206 with no requirements (of 1,959). The page hides empty sections and links to the company's listing.
-  - Some listings show raw codes such as "&quot;" in the text (seen on Spotdraft "Product Manager - AI").
-  - Drop test postings (Whatfix "test", Unacademy "test-jerin", Instahyre "Test job description") instead of listing them.
-- P7 GitHub Actions on current versions · milestone: B · size: S · owner: Claude
-  - The daily run warns that actions/checkout@v4 and actions/setup-node@v4 target the deprecated Node 20 (GitHub forces them onto Node 24 for now). Move both to their Node 24 releases.
 - S0.10 Connectors wave 2: Keka, Zoho, careers pages · milestone: D · size: L · features: M1 · owner: Claude · needs: S0.4
 - S0.9 Salary and notice extraction with labels · milestone: D · size: M · features: M5 · owner: Claude · needs: S0.5
   - One AI pass: extend the track request to return track, salary and notice together; a second pass would double our requests.
@@ -50,6 +44,12 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 
 ## In progress
 
+- B1 Listing text: leftover clean-up · milestone: C · size: S · owner: Claude · needs: S0.5
+  - Merged 2026-12-24 (PR #13). On the 1,944 open jobs: no duties 475 → 230, no requirements 206 → 101, no summary 225 → 128; codes such as "&quot;" gone. The next run rewrites saved listings from their stored text.
+  - Test postings are dropped on clear signs only (6 today: Whatfix, Unacademy ×2, Instahyre ×2, Scaler). Swiggy "Test Employee - Executive" stays listed: it may be real.
+  - What's left mostly has no such section, or runs everything together in one paragraph.
+- P7 GitHub Actions on current versions · milestone: B · size: S · owner: Claude
+  - Merged 2026-12-24 (PR #13): actions/checkout and actions/setup-node moved from v4 to v7 (Node 24).
 - S0.8b Freshness ladder and Fresh stamp · milestone: C · size: S · features: M2, M8 · owner: Claude · needs: S0.6, S0.8
   - Fresh (0–7 days and live today) gets the stamp; Active 8–45; Open a while 46–90; Long-running 90+. No stamp for reposts. Never "Verified".
   - Concepts: https://claude.ai/artifact/N1etPTWu3TFAZ6B4SHfY81 Decided 2026-12-20: concept A, the rubber stamp, wording "FRESH" · "Posted N days ago • Live today"; small "FRESH · Nd" pill in lists.
@@ -61,7 +61,7 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
   - Built 2026-12-22: a closed job's page stays up 7 days ("This job closed on 22 Dec 2026", no apply or fit-check buttons, hidden from search engines), then it's gone; every job page and quick view says "From Stripe's Greenhouse board · stripe.com · Checked 5 h ago"; job pages re-render at most every 5 min (they were cached until the next deploy, so a closed job could look open).
   - Daily link check after the run (`npm run links:check`): 50 random open jobs opened the way a visitor would, saved to `link_checks`; the log prints the dead-link rate and how many open jobs weren't seen in 24 h. Measures only, never closes jobs or fails the run. Results show on each GitHub run's summary page and in the run log.
   - Checked on real links: of 45 jobs the run had just closed, all 39 really gone were caught (Greenhouse sends them back to the board, Lever and Ashby 404, SmartRecruiters says "This job has expired"); the other 6 were Bosch reposts under a new number. First check of 50 open jobs: 49 live, 0 dead, 1 unsure (Coinbase blocks automated checks); 0 of 1,959 open jobs unseen in 24 h.
-  - Careers-page sources (re-fetch each job) come with S0.10. Done when: 7 days in a row under 2% dead and every open job seen within 24 h. Merged 2026-12-22 (PR #7), migration 20261224000000_liveness applied; visitors can read jobs closed in the last 7 days but not `link_checks`; a closed Bosch job's page checked in Chrome. First link check, 2026-12-23: 50 of 50 links live, all 1,944 open jobs seen within 24 h. Known issue: GitHub starts the 06:00 IST run about 6 h late (12:25 on 2026-12-22, 11:53 on 2026-12-23); both runs succeeded. Fix (PR #12): the database starts the run at 06:00 IST with a second try at 06:15 (`private.start_daily_ingest`, pg_cron); GitHub's schedule stays as a backup, so most days get a second check around noon. Needs the owner's GitHub key in Supabase Vault as `github_ingest_token`; it expires, so renew it before then.
+  - Careers-page sources (re-fetch each job) come with S0.10. Done when: 7 days in a row under 2% dead and every open job seen within 24 h. Merged 2026-12-22 (PR #7), migration 20261224000000_liveness applied; visitors can read jobs closed in the last 7 days but not `link_checks`; a closed Bosch job's page checked in Chrome. First link check, 2026-12-23: 50 of 50 links live, all 1,944 open jobs seen within 24 h. Known issue: GitHub starts the 06:00 IST run about 6 h late (12:25 on 2026-12-22, 11:53 on 2026-12-23); both runs succeeded. Fix (PR #12): the database starts the run at 06:00 IST with a second try at 06:15 (`private.start_daily_ingest`, pg_cron); GitHub's schedule stays as a backup, so most days get a second check around noon. Needs the owner's GitHub key in Supabase Vault as `github_ingest_token`; added 2026-12-24, expires 2027-03-23, so renew it before then. First on-time run to check: 2026-12-24 06:00.
 - S0.8 Site on real data: search, filters, job page, trust badge · milestone: B · size: M · features: M4, M6, M8 · owner: Claude · needs: S0.5, S0.6
   - Started 2026-12-22: /jobs, track pages and job pages read the real open jobs when `JOBS_SOURCE=live` (publishable key, open jobs only). Checked in Chrome against the first real run.
   - Fixed from that check: job page hides empty sections and links to the company's listing when a section is missing; "About the role" picks the role paragraph, not the company blurb (weak summaries 338 → 245 of 1,971); bullets no longer split mid-sentence (120 → 57 jobs); "no duties found" 1,142 → 571; a skill is never both required and nice to have; median CTC "Not stated" instead of ₹0; no sample pay range in track titles; long underscore titles wrap; the track bar wraps on wide screens so Finance shows.

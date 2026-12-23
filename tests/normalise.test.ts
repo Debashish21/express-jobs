@@ -453,3 +453,64 @@ describe("listings whose line breaks were lost at the source", () => {
     ]);
   });
 });
+
+// Patterns seen on live listings (2026-12-24 review).
+describe("listing text clean-up (B1)", () => {
+  const items = (html: string, kind: "responsibilities" | "requirements" | "preferred") =>
+    sectionItems(splitSections(htmlToText(html)), kind);
+
+  it("decodes text that was escaped twice, and dashes and quotes by name", () => {
+    expect(htmlToText("<p>What &amp;quot;good&amp;quot; means &amp;amp; why &mdash; it&rsquo;s clear</p>")).toBe(
+      'What "good" means & why — it’s clear',
+    );
+  });
+
+  it("keeps list items whose text sits in its own paragraph", () => {
+    expect(items("<h3>Responsibilities</h3><ul><li><p>Build APIs</p></li><li><p></p></li><li><p>Own uptime</p></li></ul>", "responsibilities")).toEqual([
+      "Build APIs",
+      "Own uptime",
+    ]);
+  });
+
+  it("knows headings with curly apostrophes, numbers, emoji and questions", () => {
+    for (const h of ["What you’ll do", "What You’ll Be Doing", "What will I be doing?", "The impact you will have"])
+      expect(items(`<p>${h}</p><ul><li>Build APIs in Go</li></ul>`, "responsibilities"), h).toEqual(["Build APIs in Go"]);
+    for (const h of ["What you’ll bring", "What you will need", "8. Key Skills & Competencies", "**What skills do I need?**", "🎯 What skills you need to have"])
+      expect(items(`<p>${h}</p><ul><li>Three years of Go</li></ul>`, "requirements"), h).toEqual(["Three years of Go"]);
+  });
+
+  it("reads a short line about experience as a requirement, not a heading", () => {
+    expect(items("<h3>Requirements</h3><p>Good hands-on experience in C++</p><p>Knowledge of SQL is preferred.</p><p>Linux</p>", "requirements")).toEqual([
+      "Good hands-on experience in C++",
+      "Knowledge of SQL is preferred.",
+      "Linux",
+    ]);
+  });
+
+  it("splits a heading from the text on its line, and still finds the summary there", () => {
+    const sections = splitSections(
+      htmlToText("<p>Technical Skills:The Software Architect will be responsible for the design of our braking software.</p>"),
+    );
+    expect(sections.map((s) => s.kind)).toEqual(["requirements"]);
+    expect(summarise(sections, "Bosch")).toBe("The Software Architect will be responsible for the design of our braking software.");
+  });
+
+  it("splits sentences that lost their line break, but not product names", () => {
+    expect(htmlToText("<p>Know modern DevOps practices.Tasks / Responsibilities:</p>").split("\n")).toEqual([
+      "Know modern DevOps practices.",
+      "Tasks / Responsibilities:",
+    ]);
+    expect(htmlToText("<p>Use Node.js, ASP.Net and Socket.IO</p>")).toBe("Use Node.js, ASP.Net and Socket.IO");
+  });
+
+  it("drops test postings and keeps real testing jobs", () => {
+    const listed = (title: string, descriptionHtml: string) => normalise(raw({ title, descriptionHtml }), COMPANY) !== null;
+    expect(listed("test", "<p>hgfhfgh</p>")).toBe(false);
+    expect(listed("Test Jerin", "<ul><li>Test 1</li><li>Test 2</li></ul>")).toBe(false);
+    expect(listed("Software Engineer", "<p>lorem ipsum dolor</p>")).toBe(false);
+    expect(listed("SDE", "<p>Test job description</p>".repeat(8))).toBe(false);
+    expect(listed("Test Engineer", "<p>Test brakes.</p>")).toBe(true);
+    expect(listed("Software Engineer in Test", "<p>Own our test automation.</p>")).toBe(true);
+    expect(listed("Test Employee - Executive", `<p>${"We are an equal opportunity employer and welcome all. ".repeat(3)}</p>`)).toBe(true);
+  });
+});
