@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { BadgeCheck } from "lucide-react";
 import { checkedAgo, checkedOn, sourceLine } from "@/lib/liveness";
+import { useNow } from "@/lib/use-now";
 import type { JobListing } from "@/types/portal";
 
 /**
@@ -19,8 +19,7 @@ export function TrustLine({
   tone?: "light" | "dark";
   className?: string;
 }) {
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => setNow(Date.now()), []);
+  const now = useNow();
 
   const from = sourceLine(job);
   if (!from) return null;

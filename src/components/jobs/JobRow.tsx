@@ -15,11 +15,10 @@ import {
   formatExperienceRange,
   formatLpaRange,
   formatNotice,
-  formatPostedAgo,
   SALARY_NOT_STATED,
 } from "@/lib/format";
 import { SaveJobButton } from "@/components/jobs/SaveJobButton";
-import { jobAgeDays } from "@/lib/job-meta";
+import { FreshnessTag } from "@/components/jobs/Freshness";
 
 interface JobRowProps {
   job: JobListing;
@@ -119,7 +118,6 @@ export function JobRow({
   const href = `/jobs/${job.category}/${job.slug}`;
   const Heading = headingLevel;
   const showMatch = matchScore !== null && matchScore > 0;
-  const fresh = jobAgeDays(job) <= 1;
   const glance = variant === "glance";
 
   function handleClick(e: MouseEvent<HTMLAnchorElement>) {
@@ -177,8 +175,8 @@ export function JobRow({
           </div>
         </div>
 
-        {/* On narrow rows this sits under the text, so it lines up past the logo. */}
-        <div className="flex items-center justify-between gap-3 ps-[54px] sm:ps-[60px] @3xl:justify-end @3xl:gap-5 @3xl:ps-0">
+        {/* Under the text on narrow rows, lined up past the logo; phones need the full width for the pill. */}
+        <div className="flex items-center justify-between gap-3 @md:@max-3xl:ps-[60px] @3xl:justify-end @3xl:gap-5">
           <div className="min-w-0 @3xl:text-end">
             <p className="text-lg leading-none">
               <SalaryFigure salary={job.salary} />
@@ -192,9 +190,7 @@ export function JobRow({
                   </span>
                 </span>
               )}
-              <span className={`whitespace-nowrap tabular-nums ${fresh ? "font-medium text-accent-text" : ""}`}>
-                {formatPostedAgo(jobAgeDays(job))}
-              </span>
+              <FreshnessTag job={job} />
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
