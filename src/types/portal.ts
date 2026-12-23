@@ -142,6 +142,10 @@ export interface JobListing {
   status: JobStatus;
   /** When our run found the job gone from the company's board; its page stays up 7 days after. */
   closedAt?: string | null;
+  /** A closed job put up again under a new number and date (see `repostFinder`). Set where jobs are read. */
+  repost?: boolean;
+  /** When the server read this job, for "live today" before the visitor's clock is known. */
+  readAt?: string;
   source: JobSource;
   /** The location exactly as the source wrote it. */
   rawLocation?: string;

@@ -15,6 +15,7 @@ import {
   jobFacts,
 } from "@/components/jobs/JobDetailBody";
 import { jobAgeDays } from "@/lib/job-meta";
+import { FreshStamp, OpenAWhileNote } from "@/components/jobs/Freshness";
 import { TrustLine } from "@/components/jobs/TrustLine";
 import { closedOnDate, sourceLine } from "@/lib/liveness";
 
@@ -143,6 +144,8 @@ export default async function JobDetailPage({
           </>
         }
         title={job.title}
+        aside={<FreshStamp job={job} className="size-24 md:-mt-20 md:size-36" />}
+        asideBeside
       >
         <div className="mt-7">
           <JobFacts facts={jobFacts(job)} tone="dark" />
@@ -203,6 +206,7 @@ export default async function JobDetailPage({
           />
         </div>
         <TrustLine job={job} tone="dark" className="mt-4" />
+        <OpenAWhileNote job={job} tone="dark" className="mt-3" />
         </>
         )}
       </PageMasthead>

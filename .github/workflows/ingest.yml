@@ -1,10 +1,12 @@
 # The daily job run (S0.2): fetch every company's board, save jobs, close the ones that are gone.
+# The database starts it at 06:00 IST (supabase/migrations/20261225000000_start_daily_run.sql). The schedule
+# below is the backup: GitHub starts it hours late, so on a normal day it is a second check around noon.
 # Schedules only run from the default branch. Run it by hand from the Actions tab with "Run workflow".
 name: Daily job ingest
 
 on:
   schedule:
-    - cron: "30 0 * * *" # 06:00 IST every day
+    - cron: "30 0 * * *" # asks for 06:00 IST; starts when GitHub has room
   workflow_dispatch:
 
 permissions:

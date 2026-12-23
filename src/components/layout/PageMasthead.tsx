@@ -15,10 +15,12 @@ interface PageMastheadProps {
   title: ReactNode;
   description?: ReactNode;
   aside?: ReactNode;
+  /** Phones: keep a small aside beside the title instead of on its own row below. */
+  asideBeside?: boolean;
   children?: ReactNode;
 }
 
-export function PageMasthead({ crumbs, eyebrow, title, description, aside, children }: PageMastheadProps) {
+export function PageMasthead({ crumbs, eyebrow, title, description, aside, asideBeside = false, children }: PageMastheadProps) {
   return (
     <section className="sky-masthead on-dark text-white">
       <div className="mx-auto max-w-6xl px-4 pb-8 pt-24 sm:px-6 sm:pb-10 sm:pt-28">
@@ -45,7 +47,9 @@ export function PageMasthead({ crumbs, eyebrow, title, description, aside, child
             </ol>
           </nav>
         )}
-        <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+        <div
+          className={`flex md:flex-row md:items-end md:justify-between ${asideBeside ? "flex-row items-start justify-between gap-3 md:gap-5" : "flex-col gap-5"}`}
+        >
           <div className="min-w-0 max-w-3xl">
             {eyebrow && <div className="mb-2 text-sm text-white/75">{eyebrow}</div>}
             <h1 className="font-display text-balance [overflow-wrap:anywhere] text-[length:var(--text-h2)] font-semibold leading-[1.1] tracking-[-0.03em] sm:text-[2.5rem]">
@@ -55,7 +59,7 @@ export function PageMasthead({ crumbs, eyebrow, title, description, aside, child
               <p className="mt-3 max-w-2xl text-pretty text-base leading-relaxed text-white/80">{description}</p>
             )}
           </div>
-          {aside && <div className="shrink-0">{aside}</div>}
+          {aside && <div className="shrink-0 empty:hidden">{aside}</div>}
         </div>
         {children}
       </div>

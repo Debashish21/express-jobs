@@ -3,6 +3,7 @@ import { unstable_cache } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
 import { ALL_JOBS } from "@/data/jobs";
 import type { CategorySlug, JobListing } from "@/types/portal";
+import { repostFinder, type ClosedJob } from "@/lib/freshness";
 import { CLOSED_PAGE_DAYS } from "@/lib/liveness";
 
 /**
@@ -89,9 +90,48 @@ export function toListItem(job: JobListing): JobListing {
   };
 }
 
+/**
+ * Marks jobs that replaced one closed in the last 7 days, as far back as visitors may read. Read once
+ * per request. If that read fails, every job counts as a possible repost: no stamp beats a wrong one.
+ */
+const markFreshness = cache(async (): Promise<(job: JobListing) => JobListing> => {
+  const readAt = new Date().toISOString();
+  let isRepost: (job: JobListing) => boolean;
+  try {
+    const db = readClient();
+    const closed: ClosedJob[] = [];
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await db
+        .from("jobs")
+        .select("company, title, city, posted_at, first_seen_at, closed_at")
+        .eq("status", "closed")
+        .order("id")
+        .range(from, from + PAGE - 1);
+      if (error) throw new Error(`Reading closed jobs: ${error.message}`);
+      closed.push(
+        ...data.map((r) => ({
+          company: r.company,
+          title: r.title,
+          city: r.city,
+          postedAt: r.posted_at,
+          firstSeenAt: r.first_seen_at,
+          closedAt: r.closed_at,
+        })),
+      );
+      if (data.length < PAGE) break;
+    }
+    isRepost = repostFinder(closed);
+  } catch (e) {
+    console.error(e);
+    isRepost = () => true;
+  }
+  return (job) => ({ ...job, readAt, ...(isRepost(job) && { repost: true }) });
+});
+
 /** Every open job, newest first, slim (see `toListItem`). Read once per request. */
 export const listJobs = cache(async (): Promise<JobListing[]> => {
   if (!LIVE) return ALL_JOBS.map(toListItem);
+  const marking = markFreshness();
   const db = readClient();
   const out: JobListing[] = [];
   for (let from = 0; ; from += PAGE) {
@@ -105,7 +145,7 @@ export const listJobs = cache(async (): Promise<JobListing[]> => {
     if (error) throw new Error(`Reading jobs: ${error.message}`);
     const rows = (data ?? []) as unknown as JobRow[];
     out.push(...rows.map((r) => toListItem(rowToListing(r))));
-    if (rows.length < PAGE) return out;
+    if (rows.length < PAGE) return out.map(await marking);
   }
 });
 
@@ -189,6 +229,7 @@ export async function jobsByIds(ids: string[]): Promise<JobListing[]> {
 export const jobBySlug = cache(async (slug: string): Promise<JobListing | undefined> => {
   if (!LIVE) return ALL_JOBS.find((j) => j.slug === slug);
   const since = new Date(Date.now() - CLOSED_PAGE_DAYS * 86_400_000).toISOString();
+  const marking = markFreshness();
   const { data, error } = await readClient()
     .from("jobs")
     .select(DETAIL_COLUMNS)
@@ -196,5 +237,5 @@ export const jobBySlug = cache(async (slug: string): Promise<JobListing | undefi
     .or(`status.eq.open,closed_at.gt.${since}`)
     .maybeSingle();
   if (error) throw new Error(`Reading job ${slug}: ${error.message}`);
-  return data ? rowToListing(data as unknown as JobRow) : undefined;
+  return data ? (await marking)(rowToListing(data as unknown as JobRow)) : undefined;
 });
