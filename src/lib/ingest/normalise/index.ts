@@ -1,8 +1,9 @@
 import { extractCanonicalSkills } from "@/lib/ats-engine";
+import { decodeEntities } from "@/lib/ingest/connectors/http";
 import type { CompanyRecord, IngestedJob, Normaliser, RawJob } from "@/lib/ingest/types";
 import { experienceOf } from "./experience";
 import { cityOf, inIndia, workModeOf } from "./place";
-import { htmlToText, jobText, sectionItems, splitSections, summarise } from "./text";
+import { htmlToText, isTestPosting, jobText, sectionItems, splitSections, summarise } from "./text";
 import { needsAi, trackOf } from "./track";
 
 const MAX_SKILLS = 12;
@@ -10,14 +11,16 @@ const MAX_SKILLS = 12;
 /**
  * Turns a raw job into our listing shape (S0.5): India only; track, sub-role, experience, city
  * and work mode by rules; summary, lists and skills from the description. Salary and notice
- * stay null here: S0.9 reads them, labelled. Returns null for jobs outside India.
+ * stay null here: S0.9 reads them, labelled. Returns null for jobs outside India
+ * and for test postings.
  */
 export const normalise: Normaliser = (raw: RawJob, company: CompanyRecord): IngestedJob | null => {
   if (!inIndia(raw)) return null;
 
   const text = raw.descriptionHtml ? htmlToText(raw.descriptionHtml) : "";
   const sections = splitSections(text);
-  const title = raw.title.replace(/\s+/g, " ").trim();
+  const title = decodeEntities(raw.title).replace(/\s+/g, " ").trim();
+  if (isTestPosting(title, text)) return null;
 
   const track = trackOf(title, raw.departments);
   const experience = experienceOf(title, text);
