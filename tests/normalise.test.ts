@@ -516,6 +516,13 @@ describe("listing text clean-up (B1)", () => {
     expect(htmlToText("<p>Use Node.js, ASP.Net and Socket.IO</p>")).toBe("Use Node.js, ASP.Net and Socket.IO");
   });
 
+  it("drops staff-only posts and the numbers in front of titles", () => {
+    const titleOf = (title: string) => normalise(raw({ title, descriptionHtml: "<p>Build payments.</p>" }), COMPANY)?.title;
+    expect(titleOf("12.Employee Referral (PayPay India) - For Internal Use Only")).toBeUndefined();
+    expect(titleOf("05. Sr.Technical Program Manager")).toBe("Sr.Technical Program Manager");
+    expect(titleOf("3D Artist")).toBe("3D Artist");
+  });
+
   it("drops test postings and keeps real testing jobs", () => {
     const listed = (title: string, descriptionHtml: string) => normalise(raw({ title, descriptionHtml }), COMPANY) !== null;
     expect(listed("test", "<p>hgfhfgh</p>")).toBe(false);

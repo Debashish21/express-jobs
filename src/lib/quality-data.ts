@@ -22,8 +22,8 @@ export async function readQuality(now = Date.now()): Promise<QualityReport> {
   const empty = (v: unknown) => !Array.isArray(v) || v.length === 0;
 
   const [companies, open, past, runs, links] = await Promise.all([
-    readAll<{ id: string; name: string }>("Reading companies", (a, b) =>
-      db.from("companies").select("id, name").eq("active", true).eq("hires_in_india", true).order("name").range(a, b),
+    readAll<{ id: string; name: string; ats_system: string }>("Reading companies", (a, b) =>
+      db.from("companies").select("id, name, ats_system").eq("active", true).eq("hires_in_india", true).order("name").range(a, b),
     ),
     readAll("Reading open jobs", (a, b) =>
       db
@@ -56,7 +56,7 @@ export async function readQuality(now = Date.now()): Promise<QualityReport> {
   const label = (v: unknown) => (v as { label?: string } | null)?.label;
   return qualityReport({
     now,
-    companies,
+    companies: companies.map((c) => ({ id: c.id, name: c.name, system: c.ats_system })),
     open: open.map(
       (r): QualityJob => ({
         id: String(r.id),

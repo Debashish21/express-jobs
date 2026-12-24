@@ -45,9 +45,9 @@ async function main() {
   const ctx = { fetch: createPoliteFetch() };
   console.log(`Checking ${picked.length} companies…`);
 
-  // Hosts run side by side; within one, the polite fetch queues requests. Keka and Workday give each company its own.
+  // Hosts run side by side; within one, the polite fetch queues requests. Keka, Workday and Darwinbox give each company its own.
   const bySystem = new Map<string, typeof picked>();
-  const ownHost = (r: (typeof picked)[number]) => r.ats_system === "keka" || r.ats_system === "workday";
+  const ownHost = (r: (typeof picked)[number]) => ["keka", "workday", "darwinbox"].includes(r.ats_system);
   const groupOf = (r: (typeof picked)[number]) => (ownHost(r) ? `${r.ats_system}:${r.board_id}` : r.ats_system);
   for (const r of picked) bySystem.set(groupOf(r), [...(bySystem.get(groupOf(r)) ?? []), r]);
 

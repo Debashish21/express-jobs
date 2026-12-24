@@ -16,12 +16,13 @@ const PATTERNS: [AtsSystem, RegExp][] = [
   ["keka", /([a-z0-9-]+)\.keka\.com\/careers/i],
   // Board id "<tenant>.wd<n>/<site>": the page address with its host suffix and language left out.
   ["workday", /([a-z0-9-]+\.wd\d+)\.myworkdayjobs\.com\/(?:wday\/cxs\/[^/"'\s]+\/)?(?:[a-z]{2}-[a-z]{2}\/)?([\w-]+)/i],
+  ["darwinbox", /([a-z0-9-]+)\.darwinbox\.in/i],
   ["zoho-recruit", /([a-z0-9-]+)\.zohorecruit\.(?:com|in)/i],
 ];
 
 /** Systems we don't read (yet), recorded so we know how much coverage each would add. */
 const OTHER_SYSTEMS: [string, RegExp][] = [
-  ["darwinbox", /darwinbox\.(?:in|com)/i],
+  ["darwinbox", /darwinbox\.com/i],
   ["workday", /myworkdayjobs\.com|myworkdaysite\.com/i],
   ["successfactors", /successfactors\.(?:com|eu)|jobs\.sap\.com/i],
   ["oracle-taleo", /taleo\.net|oraclecloud\.com\/hcmUI/i],

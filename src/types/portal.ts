@@ -100,6 +100,7 @@ export type SourceSystem =
   | "keka"
   | "zoho-recruit"
   | "workday"
+  | "darwinbox"
   | "careers-page"
   | "sample";
 

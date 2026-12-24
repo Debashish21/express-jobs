@@ -1,5 +1,6 @@
 import type { AtsSystem, Connector } from "@/lib/ingest/types";
 import { ashby } from "./ashby";
+import { darwinbox } from "./darwinbox";
 import { greenhouse } from "./greenhouse";
 import { keka } from "./keka";
 import { lever } from "./lever";
@@ -14,4 +15,5 @@ export const CONNECTORS: Partial<Record<AtsSystem, Connector>> = {
   smartrecruiters,
   keka,
   workday,
+  darwinbox,
 };

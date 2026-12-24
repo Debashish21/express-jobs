@@ -16,7 +16,7 @@ const day = (date: string) =>
   new Date(`${date}T12:00:00+05:30`).toLocaleDateString("en-IN", { ...IST, weekday: "short", day: "numeric", month: "short" });
 const num = (n: number) => n.toLocaleString("en-IN");
 const pct = (part: number, whole: number) => (whole === 0 ? "–" : `${((100 * part) / whole).toFixed(1)}%`);
-const SYSTEMS: Record<string, string> = { greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby", smartrecruiters: "SmartRecruiters", keka: "Keka", workday: "Workday" };
+const SYSTEMS: Record<string, string> = { greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby", smartrecruiters: "SmartRecruiters", keka: "Keka", workday: "Workday", darwinbox: "Darwinbox" };
 
 type Tone = "good" | "bad" | "plain";
 const TONES: Record<Tone, string> = { good: "text-success", bad: "text-danger", plain: "text-ink" };
@@ -93,7 +93,9 @@ export default async function QualityPage() {
   const live = q.days.reduce((n, d) => n + d.linksLive, 0);
   const dead = q.days.reduce((n, d) => n + d.linksDead, 0);
   const share = (n: number) => `${pct(n, q.openListings)} of open listings`;
-  const problems = q.companies.filter((c) => c.problem);
+  const failed = q.systems.flatMap((s) => s.failed.map((f) => ({ ...f, system: s.system, partly: false })));
+  const partly = q.systems.flatMap((s) => s.partly.map((f) => ({ ...f, system: s.system, partly: true })));
+  const names = (list: { name: string }[]) => list.map((f) => f.name).join(", ");
 
   return (
     <div className="bg-bg">
@@ -116,10 +118,10 @@ export default async function QualityPage() {
           <Tile label="Not seen in 24 hours" value={num(q.unseen)} note="Open listings. Goal: 0" tone={q.unseen === 0 ? "good" : "bad"} />
           <Tile label="Good days in a row" value={`${q.goodDays} of 7`} note="A run, and dead links under 2%. Needed to finish S0.6" />
           <Tile
-            label="Boards with a problem"
-            value={num(problems.length)}
-            note={problems.length ? `Latest run: ${problems.map((c) => c.name).join(", ")}` : `All ${q.companiesTracked} read in the latest run`}
-            tone={problems.length ? "bad" : "good"}
+            label="Boards that failed"
+            value={num(failed.length)}
+            note={failed.length ? `Latest run: ${names(failed)}` : "None in the latest run"}
+            tone={failed.length ? "bad" : "good"}
           />
           <Tile label="Jobs shown" value={num(q.shownJobs)} note={`At ${q.companiesHiring} of ${q.companiesTracked} companies. Goal: 10,000 at 400`} />
           <Tile label="Copies hidden" value={num(q.copies)} note={share(q.copies)} />
@@ -151,6 +153,41 @@ export default async function QualityPage() {
               };
             })}
           />
+        </Section>
+
+        <Section
+          title="Job board reads"
+          note="The latest run, by hiring system. When a board fails, its saved jobs stay listed and the next run tries again."
+        >
+          <Table
+            caption="Job board reads by hiring system"
+            head={["Hiring system", "Companies", "Read", "Partly read", "Failed", "Not run yet", "Open listings", "Companies that failed"]}
+            text={[7]}
+            rows={q.systems.map((s) => ({
+              key: s.system,
+              cells: [
+                SYSTEMS[s.system] ?? s.system, s.companies, s.read, s.partly.length || quiet(0), s.failed.length ? bad(s.failed.length) : quiet(0),
+                s.notRunYet || quiet(0), num(s.openJobs),
+                s.failed.length ? <span className="block max-w-md whitespace-normal">{names(s.failed)}</span> : quiet("None"),
+              ],
+            }))}
+          />
+          {failed.length + partly.length > 0 && (
+            <div className="mt-4">
+              <Table
+                caption="Boards that failed or were partly read"
+                head={["Company", "Hiring system", "Result", "Why", "Days in a row", "Saved error"]}
+                text={[1, 2, 3, 5]}
+                rows={[...failed, ...partly].map((f) => ({
+                  key: `${f.system}-${f.name}`,
+                  cells: [
+                    f.name, SYSTEMS[f.system] ?? f.system, f.partly ? "Partly read" : bad("Failed"), f.why, f.days >= 3 ? bad(f.days) : f.days,
+                    <span key="e" className="block max-w-sm whitespace-normal break-words text-muted">{f.error}</span>,
+                  ],
+                }))}
+              />
+            </div>
+          )}
         </Section>
 
         <Section title="Missing from listings" note="Some companies really don’t say. A high share at one company usually means a heading we don’t recognise.">
@@ -187,25 +224,16 @@ export default async function QualityPage() {
           />
         </Section>
 
-        <div className="grid gap-x-8 lg:grid-cols-2">
-          <Section title="By track">
-            <Table
-              caption="Open listings by track"
-              head={["Track", "Open", "Share"]}
-              rows={q.byTrack.map(([slug, n]) => ({
-                key: slug,
-                cells: [isCategorySlug(slug) ? CATEGORY_MAP[slug].shortName : slug, num(n), pct(n, q.openListings)],
-              }))}
-            />
-          </Section>
-          <Section title="By hiring system">
-            <Table
-              caption="Open listings by hiring system"
-              head={["System", "Open", "Share"]}
-              rows={q.bySystem.map(([s, n]) => ({ key: s, cells: [SYSTEMS[s] ?? s, num(n), pct(n, q.openListings)] }))}
-            />
-          </Section>
-        </div>
+        <Section title="By track">
+          <Table
+            caption="Open listings by track"
+            head={["Track", "Open", "Share"]}
+            rows={q.byTrack.map(([slug, n]) => ({
+              key: slug,
+              cells: [isCategorySlug(slug) ? CATEGORY_MAP[slug].shortName : slug, num(n), pct(n, q.openListings)],
+            }))}
+          />
+        </Section>
 
         <Section title="Links that didn’t open" note="Dead and unsure links from the last 7 days’ checks. Unsure usually means the site blocks automatic visits.">
           {q.badLinks.length === 0 ? (

@@ -82,7 +82,7 @@ export async function runIngest({
       const fetchStart = clock();
       // What we saved last time lets a connector skip details that haven't changed.
       const known = store.knownJobs ? await store.knownJobs(company) : undefined;
-      const raw = await connector.fetchBoard(company, { ...ctx, now: ctx.now ?? now }, known);
+      const raw = await connector.fetchBoard(company, { ...ctx, now: ctx.now ?? now, note: (m) => (run.error = m) }, known);
       run.fetchMs = clock() - fetchStart;
       run.fetched = raw.length;
       const jobs = raw.flatMap((r) => normalise(r, company) ?? []);

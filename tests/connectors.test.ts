@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CONNECTORS } from "@/lib/ingest/connectors";
 import { ashby } from "@/lib/ingest/connectors/ashby";
+import { createDarwinbox, darwinboxPlace, darwinboxTitle } from "@/lib/ingest/connectors/darwinbox";
 import { greenhouse } from "@/lib/ingest/connectors/greenhouse";
 import { decodeEntities, dueForRefresh, sameInstant, toIso } from "@/lib/ingest/connectors/http";
 import { keka, statedPlace } from "@/lib/ingest/connectors/keka";
@@ -33,8 +34,8 @@ function fakeContext(route: (url: string) => { status?: number; body?: unknown }
 }
 
 describe("connector registry", () => {
-  it("has wave 1, and Keka and Workday", () => {
-    expect(Object.keys(CONNECTORS).sort()).toEqual(["ashby", "greenhouse", "keka", "lever", "smartrecruiters", "workday"]);
+  it("has wave 1, and Keka, Workday and Darwinbox", () => {
+    expect(Object.keys(CONNECTORS).sort()).toEqual(["ashby", "darwinbox", "greenhouse", "keka", "lever", "smartrecruiters", "workday"]);
     for (const [system, connector] of Object.entries(CONNECTORS)) expect(connector?.system).toBe(system);
   });
 });
@@ -368,6 +369,13 @@ describe("workday", () => {
     expect(calls.filter((c) => !c.body)).toHaveLength(6); // three jobs, one retry each
   });
 
+  it("says when a board was only partly read", async () => {
+    const notes: string[] = [];
+    const { ctx } = board([post(1), post(2)], (path) => (path.includes("R1") ? new Response("no", { status: 403 }) : info()));
+    expect(await wd.fetchBoard(company("workday", "acme.wd5/Careers"), { ...ctx, note: (m) => notes.push(m) })).toHaveLength(1);
+    expect(notes).toEqual([expect.stringMatching(/^Partly read: 1 of 2 job pages failed .*HTTP 403/)]);
+  });
+
   it("fails when every detail is refused and nothing is saved, so nothing looks closed", async () => {
     const { ctx } = board([post(1)], () => new Response("busy", { status: 429 }));
     await expect(wd.fetchBoard(company("workday", "acme.wd5/Careers"), ctx)).rejects.toThrow(/429/);
@@ -382,5 +390,70 @@ describe("workday", () => {
     expect(indiaFacet([{ facetParameter: "locations", values: [{ descriptor: "Pune, Gera Commerzone SEZ", id: "a" }, { descriptor: "London", id: "b" }, { descriptor: "Noida", id: "c" }] }])).toEqual({ locations: ["a", "c"] });
     expect(indiaFacet([{ facetParameter: "locations", values: [{ descriptor: "London", id: "b" }] }])).toBeNull();
     expect(workdayJobId("/job/Gurugram/KYC-Processing-Analyst_JR-0000126442-1")).toBe("JR-0000126442-1");
+  });
+});
+
+describe("darwinbox", () => {
+  const row = (n: number, over = {}) => ({
+    id: `a${n}`, title: `Analyst ${n}`, department_name_only: "Finance", experience: "2 - 4 Years", salary_currency: "INR", salary_min: "", salary_max: "",
+    salary_timeframe: "Annual", tool_tip_locations: ["Mumbai, Maharashtra, India"], country: "India", is_remote: 0, emp_type_name: "Permanent", posted_on: 1790620200, ...over,
+  });
+  function board(rows: ReturnType<typeof row>[]) {
+    const calls: { url: string; page: number }[] = [];
+    const ctx: ConnectorContext = {
+      async fetch(url, init) {
+        const { page, limit } = JSON.parse(String(init?.body));
+        calls.push({ url, page });
+        return Response.json({ status: "success", data: rows.slice((page - 1) * limit, page * limit), job_counts: rows.length });
+      },
+    };
+    return { ctx, calls };
+  }
+  const dbx = createDarwinbox(async () => {});
+  const acme = company("darwinbox", "acme");
+
+  it("reads the list page by page and never asks for single jobs", async () => {
+    const { ctx, calls } = board(Array.from({ length: 60 }, (_, i) => row(i)));
+    const jobs = await dbx.fetchBoard(acme, ctx);
+    expect(jobs).toHaveLength(60);
+    expect(calls.map((c) => c.page)).toEqual([1, 2]);
+    expect(new Set(calls.map((c) => c.url))).toEqual(new Set(["https://acme.darwinbox.in/ms/candidateapi/job/alljobs?companyId=main"]));
+    expect(jobs[0]).toEqual({
+      sourceJobId: "a0", title: "Analyst 0", url: "https://acme.darwinbox.in/ms/candidatev2/main/careers/jobDetails/a0", location: "Mumbai, Maharashtra, India",
+      country: "India", experience: "2 - 4 Years", employmentType: "Permanent", postedAt: "2026-09-28T18:30:00.000Z", departments: ["Finance"],
+    });
+  });
+
+  it("shows yearly pay, but not a monthly amount marked yearly", async () => {
+    const { ctx } = board([row(1, { salary_min: "1000000", salary_max: "1500000" }), row(2, { salary_min: "30000", salary_max: "35000" })]);
+    const jobs = await dbx.fetchBoard(acme, ctx);
+    expect(jobs[0].salary).toMatchObject({ minLpa: 10, maxLpa: 15, label: "stated" });
+    expect(jobs[1].salary).toBeUndefined();
+  });
+
+  it("drops office names from places and internal codes from titles", () => {
+    expect(darwinboxPlace("GGN_HQ05 # (Haryana), Gurgaon, Haryana, India")).toBe("Gurgaon, Haryana, India");
+    expect(darwinboxPlace("Bangalore, Karnataka\r, India ")).toBe("Bangalore, Karnataka, India");
+    expect(darwinboxTitle("Store Manager (BAL_DTC.Haryana_DTC.Sales&Service_IND_22_Airtel - Core)")).toBe("Store Manager");
+    expect(darwinboxTitle("Specialist - Growth (UPI)")).toBe("Specialist - Growth (UPI)");
+  });
+
+  it("fails on a refusal or a changed answer, so nothing looks closed", async () => {
+    const answer = (res: () => Response): ConnectorContext => ({ fetch: async () => res() });
+    await expect(dbx.fetchBoard(acme, answer(() => new Response("blocked", { status: 403 })))).rejects.toThrow(/HTTP 403/);
+    await expect(dbx.fetchBoard(acme, answer(() => Response.json({ status: "failure" })))).rejects.toThrow(/unexpected answer/);
+  });
+});
+
+describe("smartrecruiters when a job page fails", () => {
+  it("keeps the saved description and says the board was partly read", async () => {
+    const notes: string[] = [];
+    const { ctx } = fakeContext((url) =>
+      url.includes("country=in") ? { body: { totalFound: 1, content: [{ id: "77", name: "Engineer", releasedDate: "2026-12-20T00:00:00Z", location: { city: "Pune", country: "in" } }] } } : { status: 503 },
+    );
+    const saved: KnownJob = { postedAt: "2026-12-01T00:00:00Z", url: "x", applyUrl: null, descriptionHtml: "<p>Saved</p>" };
+    const jobs = await smartrecruiters.fetchBoard(company("smartrecruiters", "acme"), { ...ctx, note: (m) => notes.push(m) }, new Map([["77", saved]]));
+    expect(jobs[0].descriptionHtml).toBe("<p>Saved</p>");
+    expect(notes).toEqual([expect.stringMatching(/^Partly read: 1 of 1 .*HTTP 503/)]);
   });
 });
