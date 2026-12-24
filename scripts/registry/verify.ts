@@ -4,11 +4,12 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { FRESHER_TITLE_RE, isIndiaLocation } from "@/lib/ingest/india";
 import { darwinboxPlace, listDarwinbox } from "@/lib/ingest/connectors/darwinbox";
 import { keka } from "@/lib/ingest/connectors/keka";
+import { kula } from "@/lib/ingest/connectors/kula";
 import { listWorkday } from "@/lib/ingest/connectors/workday";
 import { createPoliteFetch } from "@/lib/ingest/polite-fetch";
 import type { AtsSystem } from "@/lib/ingest/types";
 
-export type Probed = AtsSystem & ("greenhouse" | "lever" | "ashby" | "smartrecruiters" | "keka" | "workday" | "darwinbox");
+export type Probed = AtsSystem & ("greenhouse" | "lever" | "ashby" | "smartrecruiters" | "keka" | "workday" | "darwinbox" | "kula");
 
 export interface BoardStats {
   system: Probed;
@@ -98,6 +99,16 @@ export const PROBES: Record<Probed, (slug: string) => Promise<BoardStats | null>
       return null; // no such company on Keka, or no job list on its page
     }
   },
+  async kula(slug) {
+    try {
+      const jobs = await kula.fetchBoard({ id: slug, name: slug, domain: slug, atsSystem: "kula", boardId: slug, careersUrl: null }, { fetch: politeFetch });
+      return stats("kula", slug, jobs.map((j) => ({
+        title: j.title, location: j.location.split(",")[0], india: isIndiaLocation(j.location, ...(j.otherLocations ?? [])),
+      })));
+    } catch {
+      return null; // no such company on Kula
+    }
+  },
   async workday(slug) {
     if (!slug.includes("/")) return null; // needs "<tenant>.wd<n>/<site>", which can't be guessed from a name
     try {
@@ -129,6 +140,7 @@ const CAREERS_URL: Record<Probed, (slug: string) => string> = {
   keka: (s) => `https://${s}.keka.com/careers/`,
   workday: (s) => `https://${s.replace("/", ".myworkdayjobs.com/")}`,
   darwinbox: (s) => `https://${s}.darwinbox.in/ms/candidatev2/main/careers/allJobs`,
+  kula: (s) => `https://careers.kula.ai/${s}`,
 };
 
 function readCandidates(path: string): Candidate[] {

@@ -16,7 +16,7 @@ const day = (date: string) =>
   new Date(`${date}T12:00:00+05:30`).toLocaleDateString("en-IN", { ...IST, weekday: "short", day: "numeric", month: "short" });
 const num = (n: number) => n.toLocaleString("en-IN");
 const pct = (part: number, whole: number) => (whole === 0 ? "–" : `${((100 * part) / whole).toFixed(1)}%`);
-const SYSTEMS: Record<string, string> = { greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby", smartrecruiters: "SmartRecruiters", keka: "Keka", workday: "Workday", darwinbox: "Darwinbox" };
+const SYSTEMS: Record<string, string> = { greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby", smartrecruiters: "SmartRecruiters", keka: "Keka", workday: "Workday", darwinbox: "Darwinbox", kula: "Kula" };
 
 type Tone = "good" | "bad" | "plain";
 const TONES: Record<Tone, string> = { good: "text-success", bad: "text-danger", plain: "text-ink" };

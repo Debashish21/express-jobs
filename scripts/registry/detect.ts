@@ -17,6 +17,7 @@ const PATTERNS: [AtsSystem, RegExp][] = [
   // Board id "<tenant>.wd<n>/<site>": the page address with its host suffix and language left out.
   ["workday", /([a-z0-9-]+\.wd\d+)\.myworkdayjobs\.com\/(?:wday\/cxs\/[^/"'\s]+\/)?(?:[a-z]{2}-[a-z]{2}\/)?([\w-]+)/i],
   ["darwinbox", /([a-z0-9-]+)\.darwinbox\.in/i],
+  ["kula", /careers\.kula\.ai\/([a-z0-9-]+)/i],
   ["zoho-recruit", /([a-z0-9-]+)\.zohorecruit\.(?:com|in)/i],
 ];
 
@@ -40,7 +41,7 @@ const OTHER_SYSTEMS: [string, RegExp][] = [
   ["peoplestrong", /peoplestrong\.com/i],
   ["talentrecruit", /talentrecruit\.com/i],
   ["springrecruit", /springrecruit\.com|springworks\.in/i],
-  ["kula", /careers\.kula\.ai|kula\.ai/i],
+  ["kula", /kula\.ai/i],
   ["skillate", /skillate\.com/i],
   ["hono", /hono\.ai|honohr\.com/i],
   ["greythr", /greythr\.com/i],
