@@ -5,9 +5,12 @@ import type { AtsSystem } from "@/lib/ingest/types";
 
 /** Links and embeds each hiring system leaves in a careers page. The first group is the board id. */
 const PATTERNS: [AtsSystem, RegExp][] = [
-  ["greenhouse", /(?:boards|job-boards)(?:\.eu)?\.greenhouse\.io\/(?:embed\/job_board\?for=)?([a-z0-9_-]+)/i],
+  ["greenhouse", /(?:boards|job-boards)(?:\.eu)?\.greenhouse\.io\/(?:embed\/job_(?:board|app)(?:\/js)?\?(?:[^"'\s]*&)?for=)?([a-z0-9_-]+)/i],
   ["greenhouse", /boards-api\.greenhouse\.io\/v1\/boards\/([a-z0-9_-]+)/i],
   ["lever", /jobs\.(?:eu\.)?lever\.co\/([a-z0-9_.-]+)/i],
+  ["lever", /api\.(?:eu\.)?lever\.co\/v0\/postings\/([a-z0-9_.-]+)/i],
+  ["ashby", /api\.ashbyhq\.com\/posting-api\/job-board\/([a-z0-9_.%-]+)/i],
+  ["smartrecruiters", /api\.smartrecruiters\.com\/v1\/companies\/([a-z0-9_-]+)/i],
   ["ashby", /jobs\.ashbyhq\.com\/([a-z0-9_.%-]+)/i],
   ["smartrecruiters", /(?:careers|jobs)\.smartrecruiters\.com\/([a-z0-9_-]+)/i],
   ["keka", /([a-z0-9-]+)\.keka\.com\/careers/i],
@@ -26,6 +29,28 @@ const OTHER_SYSTEMS: [string, RegExp][] = [
   ["phenom", /phenompeople\.com|cdn\.phenompeople/i],
   ["eightfold", /eightfold\.ai/i],
   ["hirist-or-iimjobs", /hirist\.(?:com|tech)|iimjobs\.com/i],
+  ["mynexthire", /mynexthire\.com/i],
+  ["pyjamahr", /pyjamahr\.com/i],
+  ["turbohire", /turbohire\.co/i],
+  ["ripplehire", /ripplehire\.com/i],
+  ["zwayam", /zwayam\.com|infoedge\.zwayam/i],
+  ["peoplestrong", /peoplestrong\.com/i],
+  ["talentrecruit", /talentrecruit\.com/i],
+  ["springrecruit", /springrecruit\.com|springworks\.in/i],
+  ["kula", /careers\.kula\.ai|kula\.ai/i],
+  ["skillate", /skillate\.com/i],
+  ["hono", /hono\.ai|honohr\.com/i],
+  ["greythr", /greythr\.com/i],
+  ["workable", /apply\.workable\.com|workable\.com\/(?:api|widget)/i],
+  ["recruitee", /recruitee\.com/i],
+  ["teamtailor", /teamtailor\.com|teamtailor-cdn/i],
+  ["bamboohr", /bamboohr\.com/i],
+  ["breezy", /breezy\.hr/i],
+  ["jazzhr", /applytojob\.com/i],
+  ["jobvite", /jobvite\.com/i],
+  ["personio", /jobs\.personio\.(?:com|de)/i],
+  ["rippling", /ats\.rippling\.com/i],
+  ["gem", /jobs\.gem\.com/i],
   ["wellfound", /wellfound\.com|angel\.co\/company/i],
 ];
 
@@ -38,8 +63,9 @@ const IGNORED_IDS = new Set(["embed", "api", "v1", "jobs", "careers", "static", 
 
 export function detectAts(html: string): { system: AtsSystem; boardId: string } | { system: "careers-page"; boardId: null } | null {
   for (const [system, re] of PATTERNS) {
-    const m = html.match(re);
-    if (m && !IGNORED_IDS.has(m[1].toLowerCase())) return { system, boardId: decodeURIComponent(m[1]) };
+    for (const m of html.matchAll(new RegExp(re, "gi"))) {
+      if (!IGNORED_IDS.has(m[1].toLowerCase())) return { system, boardId: decodeURIComponent(m[1]) };
+    }
   }
   // No known system, but the page marks up its jobs: crawlable as a careers page.
   if (/"@type"\s*:\s*"JobPosting"/i.test(html)) return { system: "careers-page", boardId: null };

@@ -30,6 +30,10 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 - S0.3b Company registry to 400+ · milestone: D · size: M · features: M1 · owner: Claude · needs: S0.3
   - For each company: open its careers page and read the calls it makes. A hiring system we support: add it. An unsupported one shared by many companies: a connector (S0.10). A private one-off API: skip.
   - To ~150 first, check `/admin/quality`, then on to 400.
+  - Browser trial 2026-12-24 on five of the 175 "unknown" careers pages: PhonePe is on SmartRecruiters (board `PHONEPELIMITED`, 186 India jobs; our finder missed it because the links load after the page). ShareChat links to MyNextHire and smallcase redirects to PyjamaHR (neither supported; count how many companies use each). Urban Company and Juspay use their own private APIs (skip).
+  - Scan built 2026-12-24 (`npm run registry:scan`, hidden Chrome, results in `data/registry-scanned.csv`), run on all 175. Added 2026-12-24, 64 companies now: PhonePe (186 India jobs), Razorpay (19), Twin Health (12), Carousell (3). Only PhonePe was a hidden board of its own; the last two came from Peak XV's portfolio job page, Razorpay from the older finder.
+  - Unsupported systems, companies found so far (both finders): Darwinbox 21 (parked), Workday 17 (waits on legal), Keka 11, Kula 6, TurboHire 5, Zwayam 5, Workable 4, MyNextHire 3, PyjamaHR 3. Own private API: 29. Nothing found: 81.
+  - Next: Keka connector (its careers page loads an open-jobs list from a public address; check terms first), then investors' portfolio job pages as a source of new companies.
 - P6 Board reads at scale · milestone: D · size: S · owner: Claude · needs: S0.8
   - The server reads every open job per request and filters in memory. Before ~10,000 jobs, cache that list or move filtering and paging into the database.
 - S0.11 Fit check and MCP on real listings · milestone: E · size: S · features: M7 · owner: Claude · needs: S0.8
@@ -41,6 +45,7 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 - A1 "What this application asks" · milestone: E · size: S · owner: Claude · needs: S0.8, S0.14
   - After the beta starts. Show an application's questions on the job page before the visitor clicks Apply. Greenhouse publishes them in its public API; check Lever, Ashby and SmartRecruiters.
 - A2 Autofill for applications (browser extension) · milestone: E · size: L · owner: Claude · needs: A1, S0.13
+  - Build on the owner's existing project, Magic Apply, instead of starting from scratch (owner's decision, 2026-12-24). First step: review what it already does.
   - After the beta starts. Fills the form on the company's own site; the person checks it and presses Submit. Details stay in their browser.
   - Decided 2026-12-24: we don't send applications to hiring systems' APIs ourselves (employer keys, CAPTCHAs, mistakes in the person's name, resume storage under the DPDP Act). Only through an official partnership, later.
 - E1 Remove the 60 sample jobs · milestone: E · size: S · owner: Claude · needs: S0.8, S0.10
