@@ -66,14 +66,27 @@ export function bandFor(minYears: number): ExperienceBand {
   return "8+ yrs";
 }
 
+/** Years from a field that holds nothing else, so a bare "3-5" or "0.6 to 5" counts. */
+function fromField(field: string): Experience | null {
+  const m = field.match(/^\D*(\d{1,2}(?:\.\d+)?)\s*(?:\+|(?:-|–|—|~|to)\s*(\d{1,2})(?:\.\d+)?)?\s*\+?\s*(?:years?|yrs?)?\.?\s*$/i);
+  if (!m) return FRESHER_RE.test(field) ? { band: "Intern / Fresher", minYears: 0, maxYears: 1, evidence: field } : null;
+  const min = Math.floor(Number(m[1]));
+  const max = m[2] ? Number(m[2]) : null;
+  if (min > 25 || (max !== null && (max < min || max > 30))) return null;
+  return { band: bandFor(min), minYears: min, maxYears: max, evidence: field };
+}
+
 /**
- * Experience from the listing: the main stated minimum (the largest "X years" requirement, since
+ * Experience from the listing: the system's own field when it has one; else the main stated minimum (the largest "X years" requirement, since
  * listings add smaller ones for sub-skills), else a clear level in the title, else not stated.
  */
-export function experienceOf(title: string, text: string): Experience {
+export function experienceOf(title: string, text: string, field?: string): Experience {
   const cleanTitle = title.replace(/_/g, " ");
   // "Manager – Trainee Engagement" is about trainees, not for them.
   if (FRESHER_RE.test(cleanTitle) && !/\b(senior|sr|manager|lead|head|director)\b/i.test(cleanTitle)) return { band: "Intern / Fresher", minYears: 0, maxYears: 1, evidence: cleanTitle };
+
+  const stated = field ? fromField(field) : null;
+  if (stated) return stated;
 
   const hits = findHits(`${cleanTitle}\n${text}`);
   if (hits.length) {

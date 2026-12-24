@@ -14,6 +14,8 @@ const PATTERNS: [AtsSystem, RegExp][] = [
   ["ashby", /jobs\.ashbyhq\.com\/([a-z0-9_.%-]+)/i],
   ["smartrecruiters", /(?:careers|jobs)\.smartrecruiters\.com\/([a-z0-9_-]+)/i],
   ["keka", /([a-z0-9-]+)\.keka\.com\/careers/i],
+  // Board id "<tenant>.wd<n>/<site>": the page address with its host suffix and language left out.
+  ["workday", /([a-z0-9-]+\.wd\d+)\.myworkdayjobs\.com\/(?:wday\/cxs\/[^/"'\s]+\/)?(?:[a-z]{2}-[a-z]{2}\/)?([\w-]+)/i],
   ["zoho-recruit", /([a-z0-9-]+)\.zohorecruit\.(?:com|in)/i],
 ];
 
@@ -64,7 +66,8 @@ const IGNORED_IDS = new Set(["embed", "api", "v1", "jobs", "careers", "static", 
 export function detectAts(html: string): { system: AtsSystem; boardId: string } | { system: "careers-page"; boardId: null } | null {
   for (const [system, re] of PATTERNS) {
     for (const m of html.matchAll(new RegExp(re, "gi"))) {
-      if (!IGNORED_IDS.has(m[1].toLowerCase())) return { system, boardId: decodeURIComponent(m[1]) };
+      const id = m[2] ? `${m[1].toLowerCase()}/${m[2]}` : decodeURIComponent(m[1]);
+      if (!IGNORED_IDS.has(m[1].toLowerCase()) && !/\/(wday|robots)$/.test(id)) return { system, boardId: id };
     }
   }
   // No known system, but the page marks up its jobs: crawlable as a careers page.

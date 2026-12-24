@@ -104,6 +104,19 @@ describe("experience", () => {
   });
 });
 
+describe("experience from the system's own field (Keka)", () => {
+  it("reads bare numbers, ranges and decimals, and wins over the text", () => {
+    expect(experienceOf("Engineer", "10+ years of experience", "3-5")).toMatchObject({ band: "2–5 yrs", minYears: 3, maxYears: 5 });
+    expect(experienceOf("Engineer", "", "2 - 4 Years")).toMatchObject({ minYears: 2, maxYears: 4 });
+    expect(experienceOf("Engineer", "", "0.6 to 5")).toMatchObject({ minYears: 0, maxYears: 5 });
+    expect(experienceOf("Engineer", "", "12")).toMatchObject({ band: "8+ yrs", minYears: 12, maxYears: null });
+    expect(experienceOf("Associate", "", "Fresher").band).toBe("Intern / Fresher");
+  });
+  it("falls back to the text when the field can't be read", () => {
+    expect(experienceOf("Engineer", "6+ years of experience", "As per role").minYears).toBe(6);
+  });
+});
+
 describe("track", () => {
   it.each([
     ["Senior Software Engineer - Android", [], "software-cloud-security", "Backend / Mobile"],

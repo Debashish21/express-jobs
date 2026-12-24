@@ -45,14 +45,17 @@ async function main() {
   const ctx = { fetch: createPoliteFetch() };
   console.log(`Checking ${picked.length} companies…`);
 
-  // Each system lives on its own host, so systems run side by side; within one, the polite fetch queues requests.
+  // Hosts run side by side; within one, the polite fetch queues requests. Keka and Workday give each company its own.
   const bySystem = new Map<string, typeof picked>();
-  for (const r of picked) bySystem.set(r.ats_system, [...(bySystem.get(r.ats_system) ?? []), r]);
+  const ownHost = (r: (typeof picked)[number]) => r.ats_system === "keka" || r.ats_system === "workday";
+  const groupOf = (r: (typeof picked)[number]) => (ownHost(r) ? `${r.ats_system}:${r.board_id}` : r.ats_system);
+  for (const r of picked) bySystem.set(groupOf(r), [...(bySystem.get(groupOf(r)) ?? []), r]);
 
   const results: Result[] = [];
   await Promise.all(
-    [...bySystem.entries()].map(async ([system, list]) => {
+    [...bySystem.entries()].map(async ([, list]) => {
       for (const r of list) {
+        const system = r.ats_system;
         const company: CompanyRecord = {
           id: r.domain,
           name: r.name,
@@ -87,7 +90,7 @@ async function main() {
           `(${res.expectedIndia})`.padStart(11),
           pct(j.filter((x) => x.descriptionHtml).length, j.length).padStart(5),
           pct(j.filter((x) => x.postedAt).length, j.length).padStart(5),
-          String(j.filter((x) => x.compensationText).length).padStart(4),
+          String(j.filter((x) => x.salary ?? x.compensationText).length).padStart(4),
           String(Math.round(res.ms / 1000)).padStart(6),
         ].join(" ");
     console.log(`${res.company.atsSystem.padEnd(16)} ${res.company.name.slice(0, 28).padEnd(28)} ${cols}`);
@@ -98,7 +101,7 @@ async function main() {
   console.log(
     `\n${ok.length}/${results.length} boards read, ${all.length} jobs, ${all.filter(inIndia).length} in India, ` +
       `${pct(all.filter((x) => x.descriptionHtml).length, all.length)} with a description, ` +
-      `${pct(all.filter((x) => x.postedAt).length, all.length)} with a date, ${all.filter((x) => x.compensationText).length} with stated pay.`,
+      `${pct(all.filter((x) => x.postedAt).length, all.length)} with a date, ${all.filter((x) => x.salary ?? x.compensationText).length} with stated pay.`,
   );
   const save = arg("save");
   if (save) {

@@ -10,8 +10,8 @@ const MAX_SKILLS = 12;
 
 /**
  * Turns a raw job into our listing shape (S0.5): India only; track, sub-role, experience, city
- * and work mode by rules; summary, lists and skills from the description. Salary and notice
- * stay null here: S0.9 reads them, labelled. Returns null for jobs outside India
+ * and work mode by rules; summary, lists and skills from the description. Salary
+ * comes only from the system's own pay fields; S0.9 will read salary and notice from the text. Returns null for jobs outside India
  * and for test postings.
  */
 export const normalise: Normaliser = (raw: RawJob, company: CompanyRecord): IngestedJob | null => {
@@ -23,7 +23,7 @@ export const normalise: Normaliser = (raw: RawJob, company: CompanyRecord): Inge
   if (isTestPosting(title, text)) return null;
 
   const track = trackOf(title, raw.departments);
-  const experience = experienceOf(title, text);
+  const experience = experienceOf(title, text, raw.experience);
   const workMode = workModeOf(raw, text);
 
   const requirements = sectionItems(sections, "requirements");
@@ -47,7 +47,7 @@ export const normalise: Normaliser = (raw: RawJob, company: CompanyRecord): Inge
     experienceBand: experience.band,
     minYears: experience.minYears,
     maxYears: experience.maxYears,
-    salary: null,
+    salary: raw.salary ?? null,
     notice: null,
     postedAt: raw.postedAt ?? null,
     source: {

@@ -42,10 +42,18 @@ GitHub Actions ──► npm run ingest ──► for each company:
                                website and MCP read open jobs (S0.8)
 ```
 
-- **Only public job boards.** Each company's own board on its hiring system, read through the system's public API. No job portals, no logins, no beating bot protection.
+- **Only public job boards.** Each company's own board on its hiring system, read through the system's public API or, for Keka and Workday, the calls its public careers page makes. No job portals, no logins, no beating bot protection.
 - **Polite:** a generic bot name, at most one request per second to each host.
 - **A job stays listed while the company lists it.** When it disappears from the company's board, the next run marks it closed. If a company's board can't be read, nothing of theirs is closed.
 - **Nothing is guessed.** Salary and notice period are shown only when the company states them, labelled "Stated by company".
+
+## Before launch
+
+The project runs locally for now. Settle these before anyone else can use it:
+
+- **Workday: ask a lawyer.** Workday's site terms ban automated reading of "our Sites", and it's unclear whether that covers the companies' own career sites (`*.myworkdayjobs.com`), whose robots.txt allows bots. Until that's answered, don't publish Workday jobs. To switch them off, remove the `workday` rows from `data/companies.csv` and run `npm run registry:sync`; also check that their saved jobs no longer show.
+- **Keka salaries: decide whether to show them.** Keka's public job list includes the pay range the company entered, but the company's own job page may not show it (none of the three we checked did). We show it as "Stated by company". To stop, remove `salary` from `src/lib/ingest/connectors/keka.ts`; the next run clears the saved ones.
+- **Keka careers pages** ask search engines not to index them (`noindex`). Ask the lawyer whether that matters for us.
 
 ## Scripts
 

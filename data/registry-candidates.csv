@@ -9,8 +9,8 @@ ShareChat,sharechat.com,sharechat
 InMobi,inmobi.com,inmobi
 Glance,glance.com,glance
 Freshworks,freshworks.com,freshworks
-Postman,postman.com,postman|postmanlabs
-BrowserStack,browserstack.com,browserstack
+Postman,postman.com,postman|postmanlabs|postman.wd108/careers
+BrowserStack,browserstack.com,browserstack|browserstack.wd3/External
 Druva,druva.com,druva
 Hasura,hasura.io,hasura
 Atlan,atlan.com,atlan
@@ -45,11 +45,11 @@ M2P Fintech,m2pfintech.com,m2p|m2pfintech
 Cashfree Payments,cashfree.com,cashfree
 Juspay,juspay.in,juspay
 Observe.AI,observe.ai,observeai
-Uniphore,uniphore.com,uniphore
+Uniphore,uniphore.com,uniphore|uniphore.wd503/Uniphore
 LeadSquared,leadsquared.com,leadsquared
 MoEngage,moengage.com,moengage
 CleverTap,clevertap.com,clevertap
-WebEngage,webengage.com,webengage
+WebEngage,webengage.com,webengage|webklipper
 Haptik,haptik.ai,haptik
 Yellow.ai,yellow.ai,yellowai|yellow
 Gupshup,gupshup.io,gupshup
@@ -124,13 +124,13 @@ Zetwerk,zetwerk.com,zetwerk
 Infra.Market,infra.market,inframarket
 Moglix,moglix.com,moglix
 Mindtree LTIMindtree,ltimindtree.com,ltimindtree
-Fractal Analytics,fractal.ai,fractal|fractalanalytics
+Fractal Analytics,fractal.ai,fractal|fractalanalytics|fractal.wd1/Careers
 Tiger Analytics,tigeranalytics.com,tigeranalytics
 MuSigma,mu-sigma.com,musigma
 LatentView,latentview.com,latentview
 Tredence,tredence.com,tredence
 Sigmoid,sigmoid.com,sigmoid
-Quantiphi,quantiphi.com,quantiphi
+Quantiphi,quantiphi.com,quantiphi|quantiphi.wd1/Careers_at_Quantiphi
 Gojek India,gojek.io,gojek|gotogroup
 Thoughtworks,thoughtworks.com,thoughtworks
 Nagarro,nagarro.com,nagarro
@@ -213,7 +213,7 @@ Notion,notion.so,notion
 Zscaler,zscaler.com,zscaler
 Nutanix,nutanix.com,nutanix
 ServiceNow,servicenow.com,servicenow
-Visa,visa.com,visa
+Visa,visa.com,visa|visa.wd5/Visa
 Bosch,bosch.com,boschgroup|bosch
 Sumo Logic,sumologic.com,sumologic
 New Relic,newrelic.com,newrelic
@@ -236,14 +236,14 @@ Wikimedia Foundation,wikimediafoundation.org,wikimedia
 Automattic,automattic.com,automattic
 Toptal,toptal.com,toptal
 Turing,turing.com,turing
-Zendesk,zendesk.com,zendesk
+Zendesk,zendesk.com,zendesk|zendesk.wd1/zendesk
 HubSpot,hubspot.com,hubspot
 Intercom,intercom.com,intercom
 Miro,miro.com,miro|realtimeboard
 Canva,canva.com,canva
 Atlassian,atlassian.com,atlassian
 Booking.com,booking.com,bookingcom|booking
-Expedia,expediagroup.com,expedia|expediagroup
+Expedia,expediagroup.com,expedia|expediagroup|expedia.wd108/search
 Agoda,agoda.com,agoda
 Uber,uber.com,uber
 Lyft,lyft.com,lyft
@@ -259,23 +259,23 @@ Salesforce,salesforce.com,salesforce
 Adobe,adobe.com,adobe
 Intuit,intuit.com,intuit
 PayPal,paypal.com,paypal
-Mastercard,mastercard.com,mastercard
+Mastercard,mastercard.com,mastercard|mastercard.wd1/CorporateCareers
 American Express,americanexpress.com,amex|americanexpress
 Goldman Sachs,goldmansachs.com,goldmansachs
 JPMorgan Chase,jpmorganchase.com,jpmorgan
 Morgan Stanley,morganstanley.com,morganstanley
 Deutsche Bank,db.com,deutschebank
-Barclays,barclays.com,barclays
+Barclays,barclays.com,barclays|barclays.wd3/External_Career_Site_Barclays
 HSBC,hsbc.com,hsbc
 Standard Chartered,sc.com,standardchartered
 Wells Fargo,wellsfargo.com,wellsfargo
 Walmart Global Tech,walmart.com,walmart|walmartglobaltech
-Target India,target.com,target
+Target India,target.com,target|target.wd5/targetcareers
 Lowe's India,lowes.com,lowes
 Tesco,tesco.com,tesco
 Sainsbury's,sainsburys.co.uk,sainsburys
 IKEA,ikea.com,ikea
-Unilever,unilever.com,unilever
+Unilever,unilever.com,unilever|unilever.wd3/Unilever_Experienced_Professionals
 Nestle,nestle.com,nestle
 Philips,philips.com,philips
 Siemens,siemens.com,siemens
@@ -283,7 +283,7 @@ Schneider Electric,se.com,schneiderelectric
 ABB,abb.com,abb
 Honeywell,honeywell.com,honeywell
 GE HealthCare,gehealthcare.com,gehealthcare
-Shell,shell.com,shell
+Shell,shell.com,shell|shell.wd3/ShellCareers
 Maersk,maersk.com,maersk
 DHL,dhl.com,dhl
 McKinsey,mckinsey.com,mckinsey
@@ -368,7 +368,7 @@ Niyo,goniyo.com,niyo
 Open Financial,open.money,openmoney|open
 RazorpayX,razorpay.com/x,razorpayx
 Pagarbook,pagarbook.com,pagarbook
-Vyapar,vyaparapp.in,vyapar
+Vyapar,vyaparapp.in,vyapar|vyaparapp
 OkCredit,okcredit.in,okcredit
 Instamojo,instamojo.com,instamojo
 Dukaan,mydukaan.io,dukaan
@@ -384,3 +384,4 @@ Inc42,inc42.com,inc42
 YourStory,yourstory.com,yourstory
 Twin Health,twinhealth.com,twinhealth
 Carousell,carousell.com,CarousellGroup
+Flexera,flexera.com,flexerasoftware.wd1/FlexeraSoftware

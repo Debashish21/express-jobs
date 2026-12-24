@@ -40,6 +40,7 @@ const SYSTEM_NAMES: Partial<Record<SourceSystem, string>> = {
   smartrecruiters: "SmartRecruiters",
   keka: "Keka",
   "zoho-recruit": "Zoho Recruit",
+  workday: "Workday",
 };
 
 /** "From Stripe's Greenhouse board", or "From Stripe's careers page"; empty for the sample jobs. */

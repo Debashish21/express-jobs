@@ -2,10 +2,12 @@
 // Usage: npm run registry:verify  (reads data/registry-candidates.csv, writes data/companies.csv)
 import { readFileSync, writeFileSync } from "node:fs";
 import { FRESHER_TITLE_RE, isIndiaLocation } from "@/lib/ingest/india";
+import { keka } from "@/lib/ingest/connectors/keka";
+import { listWorkday } from "@/lib/ingest/connectors/workday";
 import { createPoliteFetch } from "@/lib/ingest/polite-fetch";
 import type { AtsSystem } from "@/lib/ingest/types";
 
-export type Probed = AtsSystem & ("greenhouse" | "lever" | "ashby" | "smartrecruiters");
+export type Probed = AtsSystem & ("greenhouse" | "lever" | "ashby" | "smartrecruiters" | "keka" | "workday");
 
 export interface BoardStats {
   system: Probed;
@@ -84,6 +86,27 @@ export const PROBES: Record<Probed, (slug: string) => Promise<BoardStats | null>
       sample: [...new Set(content.map((j) => j.location?.city ?? ""))].filter(Boolean).slice(0, 3),
     };
   },
+  async keka(slug) {
+    try {
+      const company = { id: slug, name: slug, domain: slug, atsSystem: "keka" as const, boardId: slug, careersUrl: null };
+      const jobs = await keka.fetchBoard(company, { fetch: politeFetch });
+      return stats("keka", slug, jobs.map((j) => ({
+        title: j.title, location: j.location, india: isIndiaLocation(j.location, ...(j.otherLocations ?? [])),
+      })));
+    } catch {
+      return null; // no such company on Keka, or no job list on its page
+    }
+  },
+  async workday(slug) {
+    if (!slug.includes("/")) return null; // needs "<tenant>.wd<n>/<site>", which can't be guessed from a name
+    try {
+      const { total, india } = await listWorkday({ fetch: politeFetch }, slug);
+      const board = stats("workday", slug, india.map((j) => ({ title: j.title, location: j.locationsText ?? "", india: true })), total);
+      return board && { ...board, sample: board.sample.filter((s) => !/^\d+ locations$/i.test(s)) };
+    } catch {
+      return null;
+    }
+  },
 };
 
 const CAREERS_URL: Record<Probed, (slug: string) => string> = {
@@ -91,6 +114,8 @@ const CAREERS_URL: Record<Probed, (slug: string) => string> = {
   lever: (s) => `https://jobs.lever.co/${s}`,
   ashby: (s) => `https://jobs.ashbyhq.com/${s}`,
   smartrecruiters: (s) => `https://careers.smartrecruiters.com/${s}`,
+  keka: (s) => `https://${s}.keka.com/careers/`,
+  workday: (s) => `https://${s.replace("/", ".myworkdayjobs.com/")}`,
 };
 
 function readCandidates(path: string): Candidate[] {

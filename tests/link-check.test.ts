@@ -65,6 +65,13 @@ describe("classifyPage", () => {
     expect(classifyPage(sr, sr.sourceUrl, open).outcome).toBe("live");
   });
 
+  it("Keka: a closed job's page still loads, and says it's gone", () => {
+    const k = job({ sourceSystem: "keka", sourceJobId: "101758", applyUrl: "https://zluri.keka.com/careers/jobdetails/101758" });
+    const gone = page(200, k.applyUrl, "<h3>The Job posting is not available anymore</h3>");
+    expect(classifyPage(k, k.applyUrl, gone).outcome).toBe("dead");
+    expect(classifyPage(k, k.applyUrl, page(200, k.applyUrl, "<h1>Senior Product Manager</h1>")).outcome).toBe("live");
+  });
+
   it("blocked, rate-limited and failing pages are unsure, not dead", () => {
     const j = job();
     expect(classifyPage(j, j.applyUrl, page(403, j.applyUrl)).outcome).toBe("unsure");
@@ -78,6 +85,18 @@ describe("linkToCheck", () => {
     const sr = job({ sourceSystem: "smartrecruiters", applyUrl: "https://x/1-a?oga=true", sourceUrl: "https://x/1-a" });
     expect(linkToCheck(sr)).toBe("https://x/1-a");
     expect(linkToCheck(job())).toBe(job().applyUrl);
+  });
+});
+
+describe("checkLink on Workday", () => {
+  const wd = job({ sourceSystem: "workday", boardId: "visa.wd5/Visa", sourceJobId: "REF1W", sourceUrl: "https://visa.wd5.myworkdayjobs.com/Visa/job/Pune/Analyst_REF1W" });
+  it("asks for the job's own record, since the page loads either way", async () => {
+    const asked: string[] = [];
+    const answer = (status: number) => async (url: string) => (asked.push(url), page(status, url));
+    expect((await checkLink(wd, answer(404))).outcome).toBe("dead");
+    expect((await checkLink(wd, answer(200))).outcome).toBe("live");
+    expect((await checkLink(wd, answer(429))).outcome).toBe("unsure");
+    expect(asked[0]).toBe("https://visa.wd5.myworkdayjobs.com/wday/cxs/visa/Visa/job/Pune/Analyst_REF1W");
   });
 });
 
