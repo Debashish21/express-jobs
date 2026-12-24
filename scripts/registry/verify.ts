@@ -5,9 +5,9 @@ import { FRESHER_TITLE_RE, isIndiaLocation } from "@/lib/ingest/india";
 import { createPoliteFetch } from "@/lib/ingest/polite-fetch";
 import type { AtsSystem } from "@/lib/ingest/types";
 
-type Probed = AtsSystem & ("greenhouse" | "lever" | "ashby" | "smartrecruiters");
+export type Probed = AtsSystem & ("greenhouse" | "lever" | "ashby" | "smartrecruiters");
 
-interface BoardStats {
+export interface BoardStats {
   system: Probed;
   slug: string;
   total: number;
@@ -41,7 +41,7 @@ function stats(system: Probed, slug: string, jobs: { title: string; india: boole
   };
 }
 
-const PROBES: Record<Probed, (slug: string) => Promise<BoardStats | null>> = {
+export const PROBES: Record<Probed, (slug: string) => Promise<BoardStats | null>> = {
   async greenhouse(slug) {
     const data = (await getJson(`https://boards-api.greenhouse.io/v1/boards/${slug}/jobs`)) as
       { jobs?: { title: string; location?: { name?: string } }[] } | null;
@@ -144,7 +144,9 @@ async function main() {
   console.log(`Not found on any board: ${results.filter((r) => r.hits.length === 0).length}`);
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (process.argv[1]?.endsWith("verify.ts")) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}
