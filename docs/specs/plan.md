@@ -24,12 +24,12 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 - P3 Tighter AI prompt · milestone: C · size: S · owner: Claude · needs: P2
   - Track list and guide as Gemini's fixed system instruction instead of repeated in every message; 8–10 hard labelled examples (Bosch V&V, solutions engineers, AI-company generalists); try 40 jobs per request instead of 20.
   - Each step stays only if it scores better on the labelled sets.
-- S0.12 Quality report (internal page) · milestone: C · size: S · owner: Claude · needs: S0.6, S0.7
-  - Daily dead-link rate from `link_checks`; open jobs unseen in 24 h. Also flag junk postings: some SmartRecruiters boards list test jobs (Whatfix "test", Unacademy "test-jerin").
 - S0.10 Connectors wave 2: Keka, Zoho, careers pages · milestone: D · size: L · features: M1 · owner: Claude · needs: S0.4
 - S0.9 Salary and notice extraction with labels · milestone: D · size: M · features: M5 · owner: Claude · needs: S0.5
   - One AI pass: extend the track request to return track, salary and notice together; a second pass would double our requests.
 - S0.3b Company registry to 400+ · milestone: D · size: M · features: M1 · owner: Claude · needs: S0.3
+  - For each company: open its careers page and read the calls it makes. A hiring system we support: add it. An unsupported one shared by many companies: a connector (S0.10). A private one-off API: skip.
+  - To ~150 first, check `/admin/quality`, then on to 400.
 - P6 Board reads at scale · milestone: D · size: S · owner: Claude · needs: S0.8
   - The server reads every open job per request and filters in memory. Before ~10,000 jobs, cache that list or move filtering and paging into the database.
 - S0.11 Fit check and MCP on real listings · milestone: E · size: S · features: M7 · owner: Claude · needs: S0.8
@@ -38,10 +38,20 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
   - Once there are users: try a stronger (paid) model for all jobs, label a fresh batch and aim for 90%+. No "wrong track?" link on the site (decided 2026-12-22: it would make the site look unsure).
 - P5 Small local track model trained on the AI's answers · milestone: E · size: M · owner: Claude · needs: P4, T2
   - Every Gemini answer becomes training data; a tiny model on the runner handles most jobs instantly with no rate limits, and Gemini sees only the hard cases.
+- A1 "What this application asks" · milestone: E · size: S · owner: Claude · needs: S0.8, S0.14
+  - After the beta starts. Show an application's questions on the job page before the visitor clicks Apply. Greenhouse publishes them in its public API; check Lever, Ashby and SmartRecruiters.
+- A2 Autofill for applications (browser extension) · milestone: E · size: L · owner: Claude · needs: A1, S0.13
+  - After the beta starts. Fills the form on the company's own site; the person checks it and presses Submit. Details stay in their browser.
+  - Decided 2026-12-24: we don't send applications to hiring systems' APIs ourselves (employer keys, CAPTCHAs, mistakes in the person's name, resume storage under the DPDP Act). Only through an official partnership, later.
 - E1 Remove the 60 sample jobs · milestone: E · size: S · owner: Claude · needs: S0.8, S0.10
 
 ## In progress
 
+- S0.12 Quality report (internal page) · milestone: C · size: S · owner: Claude · needs: S0.6, S0.7
+  - Daily dead-link rate from `link_checks`; open jobs unseen in 24 h. Also flag junk postings: some SmartRecruiters boards list test jobs (Whatfix "test", Unacademy "test-jerin").
+  - Merged 2026-12-24 (PR #15): `/admin/quality`, one page in the same project. No admin login yet, so it opens only under `npm run dev` on the same computer; a deployed site answers 404. Shows dead links, unseen jobs, good days towards S0.6, failed boards, copies, missing sections by company, seven days of runs. No database change.
+  - Seven-day trends cover runs, open jobs and links; missing sections, copies and salary show today only (we don't save a daily history of those).
+  - First finds: Headout (6 of 6 jobs with no duties) and Prefr (10 of 15 with no requirements), for S0.7b.
 - S0.7 Deduplication · milestone: C · size: S · features: M3 · owner: Claude · needs: S0.5
   - Reposts: Bosch re-publishes jobs under a new number (the old one closes, the new one opens the same day, the old link opens the new posting). Treat as a repost, not a new job; S0.8b gives reposts no Fresh stamp.
   - Merged 2026-12-24 (PR #14), `duplicates` migration applied; the 2026-12-25 06:00 run marks the first copies. After each run, copies (same company, title, exact location, years, 90%+ same wording) point at the newest listing; lists show one, with "N openings". Copies stay readable for saved jobs and old links.
