@@ -50,7 +50,7 @@ export interface PastJob {
 
 export interface QualityInput {
   now: number;
-  companies: { id: string; name: string }[];
+  companies: { id: string; name: string; system: string }[];
   open: QualityJob[];
   past: PastJob[];
   runs: RunRow[];
@@ -80,6 +80,44 @@ export interface DayRow {
   failedCompanies: string[];
   /** Did the day have a run, and dead links under the goal? Counts towards S0.6's seven days. */
   good: boolean;
+}
+
+/** A company whose board wasn't read in its latest run, or only partly. */
+export interface FetchProblem {
+  name: string;
+  /** In plain words: "Refused us", "Too slow to answer". */
+  why: string;
+  /** The error as saved, for whoever looks into it. */
+  error: string;
+  /** Days in a row it ended this way, up to the latest run. */
+  days: number;
+}
+
+/** One hiring system's boards in the latest run. */
+export interface SystemRow {
+  system: string;
+  companies: number;
+  openJobs: number;
+  read: number;
+  /** Read, but some job pages failed or closing was held. */
+  partly: FetchProblem[];
+  failed: FetchProblem[];
+  /** Added since the last run. */
+  notRunYet: number;
+}
+
+/** Why a fetch failed, in plain words. */
+export function whyFailed(error: string | null): string {
+  const e = error ?? "";
+  if (/^closing held/i.test(e)) return "Far fewer jobs than before, so nothing was closed";
+  if (/HTTP 429|too many requests/i.test(e)) return "Asked us to slow down";
+  if (/HTTP 40[13]\b/.test(e)) return "Refused us";
+  if (/\b404\b|\b410\b/.test(e)) return "Board not found; the company may have moved";
+  if (/HTTP 5\d\d/.test(e)) return "Their server had an error";
+  if (/time(d )?[- ]?out|aborted/i.test(e)) return "Too slow to answer";
+  if (/request failed|fetch failed/i.test(e)) return "No answer (network)";
+  if (/not JSON|unexpected answer|no job list/i.test(e)) return "Their page changed; our reader needs a look";
+  return "Other error";
 }
 
 export interface CompanyRow {
@@ -146,6 +184,42 @@ export function qualityReport({ now, companies, open, past, runs, links }: Quali
   const jobsOf = new Map<string, QualityJob[]>();
   for (const j of open) jobsOf.set(j.companyId, [...(jobsOf.get(j.companyId) ?? []), j]);
 
+  // Days in a row, back from the latest run, on which the company's last run went the same way.
+  const endOfDay = new Map<string, Map<string, RunRow>>();
+  for (const r of runs) {
+    const date = istDate(Date.parse(r.startedAt));
+    const byDay = endOfDay.get(r.companyId) ?? new Map<string, RunRow>();
+    const so = byDay.get(date);
+    if (!so || Date.parse(r.startedAt) > Date.parse(so.startedAt)) byDay.set(date, r);
+    endOfDay.set(r.companyId, byDay);
+  }
+  const daysLike = (id: string, test: (r: RunRow) => boolean) => {
+    const byDay = [...(endOfDay.get(id) ?? [])].sort((a, b) => b[0].localeCompare(a[0]));
+    const end = byDay.findIndex(([, r]) => !test(r));
+    return end === -1 ? byDay.length : end;
+  };
+  const systemRows = new Map<string, SystemRow>();
+  for (const { id, name, system } of companies) {
+    const row = systemRows.get(system) ?? { system, companies: 0, openJobs: 0, read: 0, partly: [], failed: [], notRunYet: 0 };
+    systemRows.set(system, row);
+    row.companies += 1;
+    row.openJobs += jobsOf.get(id)?.length ?? 0;
+    const last = lastRunOf.get(id);
+    if (!last) {
+      row.notRunYet += 1;
+      continue;
+    }
+    const problem = (test: (r: RunRow) => boolean): FetchProblem => ({ name, why: whyFailed(last.error), error: last.error ?? "No reason saved", days: daysLike(id, test) });
+    if (!last.ok) row.failed.push(problem((r) => !r.ok));
+    else {
+      row.read += 1;
+      if (last.error) row.partly.push(problem((r) => r.ok === true && r.error !== null));
+    }
+  }
+  const systems = [...systemRows.values()].sort(
+    (a, b) => b.failed.length - a.failed.length || b.partly.length - a.partly.length || b.companies - a.companies || a.system.localeCompare(b.system),
+  );
+
   const companyRows: CompanyRow[] = companies.map(({ id, name }) => {
     const jobs = jobsOf.get(id) ?? [];
     return {
@@ -185,7 +259,7 @@ export function qualityReport({ now, companies, open, past, runs, links }: Quali
     waitingForAi: many((j) => j.waitingForAi),
     statedSalary: many((j) => j.statedSalary),
     statedNotice: many((j) => j.statedNotice),
-    bySystem: tally((j) => j.system),
+    systems,
     byTrack: tally((j) => j.category),
     days,
     goodDays,

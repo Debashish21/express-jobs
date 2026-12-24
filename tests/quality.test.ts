@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isLocalHost, qualityReport, type LinkRow, type QualityInput, type QualityJob, type RunRow } from "@/lib/quality";
+import { isLocalHost, qualityReport, whyFailed, type LinkRow, type QualityInput, type QualityJob, type RunRow } from "@/lib/quality";
 
 const now = Date.parse("2026-12-24T09:00:00Z"); // 14:30 IST
 const run = (over: Partial<RunRow> = {}): RunRow => ({
@@ -15,7 +15,7 @@ const job = (id: string, over: Partial<QualityJob> = {}): QualityJob => ({
 });
 const report = (over: Partial<QualityInput> = {}) =>
   qualityReport({
-    now, companies: [{ id: "a", name: "Acme" }, { id: "b", name: "Beta" }], open: [], past: [], runs: [], links: [], ...over,
+    now, companies: [{ id: "a", name: "Acme", system: "lever" }, { id: "b", name: "Beta", system: "keka" }], open: [], past: [], runs: [], links: [], ...over,
   });
 
 describe("the quality report", () => {
@@ -59,6 +59,35 @@ describe("the quality report", () => {
       open: [job("1", { noDuties: true }), job("2", { duplicateOf: "1" }), job("3", { companyId: "b", lastSeenAt: "2026-12-23T06:00:00Z", category: "other" })],
     });
     expect(q).toMatchObject({ openListings: 3, shownJobs: 2, copies: 1, unseen: 1, noDuties: 1, unclassified: 1, companiesHiring: 2 });
+  });
+
+  it("counts failed and partly read boards per hiring system, with days in a row", () => {
+    const at = (day: number, over: Partial<RunRow>) => run({ runId: `r${day}`, startedAt: `2026-12-${day}T00:30:00Z`, ...over });
+    const bad = { ok: false, error: 'Lever board "acme": HTTP 403' };
+    const q = report({
+      companies: [
+        { id: "a", name: "Acme", system: "lever" }, { id: "b", name: "Beta", system: "lever" },
+        { id: "c", name: "Cee", system: "workday" }, { id: "d", name: "Dee", system: "keka" },
+      ],
+      open: [job("1")],
+      runs: [
+        at(21, bad), at(22, { ok: true }), at(23, bad), at(24, bad), at(24, { companyId: "b" }),
+        at(24, { companyId: "c", error: "Partly read: 1 of 9 job pages failed (last: Workday job x: HTTP 429)" }),
+      ],
+    });
+    expect(q.systems.map((s) => [s.system, s.companies, s.read, s.partly.length, s.failed.length, s.notRunYet, s.openJobs])).toEqual([
+      ["lever", 2, 1, 0, 1, 0, 1], ["workday", 1, 1, 1, 0, 0, 0], ["keka", 1, 0, 0, 0, 1, 0],
+    ]);
+    expect(q.systems[0].failed[0]).toEqual({ name: "Acme", why: "Refused us", error: bad.error, days: 2 });
+    expect(q.systems[1].partly[0]).toMatchObject({ name: "Cee", why: "Asked us to slow down", days: 1 });
+  });
+
+  it("puts failures in plain words", () => {
+    expect(whyFailed('Greenhouse board "x": board not found (404)')).toMatch(/not found/);
+    expect(whyFailed('Ashby board "x": request failed (The operation was aborted due to timeout)')).toBe("Too slow to answer");
+    expect(whyFailed('Keka board "x": request failed (fetch failed)')).toBe("No answer (network)");
+    expect(whyFailed('Workday job 4290: HTTP 503')).toBe("Their server had an error");
+    expect(whyFailed(null)).toBe("Other error");
   });
 
   it("opens only from this computer", () => {

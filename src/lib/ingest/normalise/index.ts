@@ -19,7 +19,8 @@ export const normalise: Normaliser = (raw: RawJob, company: CompanyRecord): Inge
 
   const text = raw.descriptionHtml ? htmlToText(raw.descriptionHtml) : "";
   const sections = splitSections(text);
-  const title = decodeEntities(raw.title).replace(/\s+/g, " ").trim();
+  // PayPay numbers its titles: "05. Sr.Technical Program Manager".
+  const title = decodeEntities(raw.title).replace(/\s+/g, " ").trim().replace(/^0?\d{1,2}\.\s*(?=[A-Z])/, "");
   if (isTestPosting(title, text)) return null;
 
   const track = trackOf(title, raw.departments);

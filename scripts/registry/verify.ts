@@ -2,12 +2,13 @@
 // Usage: npm run registry:verify  (reads data/registry-candidates.csv, writes data/companies.csv)
 import { readFileSync, writeFileSync } from "node:fs";
 import { FRESHER_TITLE_RE, isIndiaLocation } from "@/lib/ingest/india";
+import { darwinboxPlace, listDarwinbox } from "@/lib/ingest/connectors/darwinbox";
 import { keka } from "@/lib/ingest/connectors/keka";
 import { listWorkday } from "@/lib/ingest/connectors/workday";
 import { createPoliteFetch } from "@/lib/ingest/polite-fetch";
 import type { AtsSystem } from "@/lib/ingest/types";
 
-export type Probed = AtsSystem & ("greenhouse" | "lever" | "ashby" | "smartrecruiters" | "keka" | "workday");
+export type Probed = AtsSystem & ("greenhouse" | "lever" | "ashby" | "smartrecruiters" | "keka" | "workday" | "darwinbox");
 
 export interface BoardStats {
   system: Probed;
@@ -107,6 +108,17 @@ export const PROBES: Record<Probed, (slug: string) => Promise<BoardStats | null>
       return null;
     }
   },
+  async darwinbox(slug) {
+    try {
+      const jobs = await listDarwinbox({ fetch: politeFetch }, slug);
+      return stats("darwinbox", slug, jobs.map((j) => {
+        const places = (j.tool_tip_locations ?? []).map(darwinboxPlace);
+        return { title: j.title, location: places[0]?.split(",")[0] ?? "", india: isIndiaLocation(j.country, ...places) };
+      }));
+    } catch {
+      return null; // no such company on Darwinbox
+    }
+  },
 };
 
 const CAREERS_URL: Record<Probed, (slug: string) => string> = {
@@ -116,6 +128,7 @@ const CAREERS_URL: Record<Probed, (slug: string) => string> = {
   smartrecruiters: (s) => `https://careers.smartrecruiters.com/${s}`,
   keka: (s) => `https://${s}.keka.com/careers/`,
   workday: (s) => `https://${s.replace("/", ".myworkdayjobs.com/")}`,
+  darwinbox: (s) => `https://${s}.darwinbox.in/ms/candidatev2/main/careers/allJobs`,
 };
 
 function readCandidates(path: string): Candidate[] {

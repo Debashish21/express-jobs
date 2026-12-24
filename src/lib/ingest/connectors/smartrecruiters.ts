@@ -1,5 +1,5 @@
 import type { ConnectorContext, Connector, RawJob } from "@/lib/ingest/types";
-import { cleanList, compact, dueForRefresh, getJson, sameInstant, toIso } from "./http";
+import { cleanList, compact, dueForRefresh, getJson, notePartlyRead, sameInstant, toIso } from "./http";
 
 interface SrLocation {
   city?: string;
@@ -48,11 +48,12 @@ function srLocation(loc: SrLocation | undefined): string {
   return loc.fullLocation?.trim() || [loc.city, loc.region, loc.country?.toUpperCase()].filter(Boolean).join(", ");
 }
 
-async function fetchDetail(ctx: ConnectorContext, boardId: string, id: string): Promise<SrDetail | null> {
+async function fetchDetail(ctx: ConnectorContext, boardId: string, id: string, onError: (err: unknown) => void): Promise<SrDetail | null> {
   const url = `https://api.smartrecruiters.com/v1/companies/${encodeURIComponent(boardId)}/postings/${encodeURIComponent(id)}`;
   try {
     return await getJson<SrDetail>(ctx, url, `SmartRecruiters posting ${id}`);
-  } catch {
+  } catch (err) {
+    onError(err);
     // The list already proved the job is open; a missing description shouldn't drop it.
     return null;
   }
@@ -85,11 +86,14 @@ export const smartrecruiters: Connector = {
     }
 
     const jobs: RawJob[] = [];
+    let asked = 0;
+    const errors: unknown[] = [];
     for (const p of postings) {
       const postedAt = toIso(p.releasedDate);
       const saved = known?.get(p.id);
       const reuse = saved?.descriptionHtml && sameInstant(saved.postedAt, postedAt) && !dueForRefresh(p.id, today) ? saved : undefined;
-      const detail = reuse ? null : await fetchDetail(ctx, company.boardId, p.id);
+      if (!reuse) asked += 1;
+      const detail = reuse ? null : await fetchDetail(ctx, company.boardId, p.id, (err) => errors.push(err));
       const loc = detail?.location ?? p.location;
       const identifier = p.company?.identifier ?? company.boardId;
       const workplace = loc?.remote ? "remote" : loc?.hybrid ? "hybrid" : loc ? "onsite" : undefined;
@@ -109,11 +113,12 @@ export const smartrecruiters: Connector = {
           experienceLevel: p.experienceLevel?.label,
           employmentType: p.typeOfEmployment?.label,
           postedAt,
-          descriptionHtml: reuse ? (reuse.descriptionHtml ?? undefined) : srDescription(detail),
+          descriptionHtml: srDescription(detail) ?? saved?.descriptionHtml ?? undefined,
           departments: cleanList([p.department?.label, p.function?.label]),
         }),
       );
     }
+    notePartlyRead(ctx, errors.length, asked, errors.at(-1));
     return jobs;
   },
 };

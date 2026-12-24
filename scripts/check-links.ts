@@ -45,7 +45,9 @@ async function main() {
     const res = await polite(url, { headers: { Accept: "text/html,application/json" }, redirect: "follow" });
     return { status: res.status, finalUrl: res.url || url, body: await res.text() };
   };
-  const results = await Promise.all(pickSample(open, SAMPLE).map((job) => checkLink(job, fetchPage)));
+  // A Darwinbox page loads whether or not the job is open, and the call that would tell refuses us (see its connector).
+  const testable = open.filter((j) => j.sourceSystem !== "darwinbox");
+  const results = await Promise.all(pickSample(testable, SAMPLE).map((job) => checkLink(job, fetchPage)));
 
   const count = (o: string) => results.filter((r) => r.outcome === o).length;
   const rate = deadLinkRate(results);

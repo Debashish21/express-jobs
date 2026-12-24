@@ -63,7 +63,7 @@ STAGE,stage.in,stageott|stageapp
 KKR,kkr.com,stage|kkr
 Dailyhunt,dailyhunt.in,dailyhunt|verse
 Headout,headout.com,headout
-Vymo,vymo.com,vymo
+Vymo,vymo.com,vymo|vymopeopleconnect
 Capillary Technologies,capillarytech.com,capillary|capillarytech
 Mobile Premier League,mpl.live,mpl|mobilepremierleague
 Games24x7,games24x7.com,games24x7
@@ -133,7 +133,7 @@ Sigmoid,sigmoid.com,sigmoid
 Quantiphi,quantiphi.com,quantiphi|quantiphi.wd1/Careers_at_Quantiphi
 Gojek India,gojek.io,gojek|gotogroup
 Thoughtworks,thoughtworks.com,thoughtworks
-Nagarro,nagarro.com,nagarro
+Nagarro,nagarro.com,nagarro|nagarro1
 Publicis Sapient,publicissapient.com,publicissapient
 Zoho,zoho.com,zoho
 Icertis,icertis.com,icertis
@@ -141,7 +141,7 @@ Highradius,highradius.com,highradius
 Darwinbox,darwinbox.com,darwinbox
 Keka,keka.com,keka
 Zluri,zluri.com,zluri
-Sprinto,sprinto.com,sprinto
+Sprinto,sprinto.com,sprinto|Sprinto
 Signzy,signzy.com,signzy
 Perfios,perfios.com,perfios
 Lentra,lentra.ai,lentra
@@ -247,7 +247,7 @@ Expedia,expediagroup.com,expedia|expediagroup|expedia.wd108/search
 Agoda,agoda.com,agoda
 Uber,uber.com,uber
 Lyft,lyft.com,lyft
-DoorDash,doordash.com,doordash
+DoorDash,doordash.com,doordash|doordashindia
 Instacart,instacart.com,instacart
 Pinterest,pinterest.com,pinterest
 Snap,snap.com,snap|snapchat
@@ -255,20 +255,20 @@ Spotify,spotify.com,spotify
 Netflix,netflix.com,netflix
 Palantir,palantir.com,palantir
 Snowflake,snowflake.com,snowflake
-Salesforce,salesforce.com,salesforce
+Salesforce,salesforce.com,salesforce|salesforce.wd12/External_Career_Site
 Adobe,adobe.com,adobe
 Intuit,intuit.com,intuit
-PayPal,paypal.com,paypal
+PayPal,paypal.com,paypal|paypal.wd1/jobs
 Mastercard,mastercard.com,mastercard|mastercard.wd1/CorporateCareers
 American Express,americanexpress.com,amex|americanexpress
 Goldman Sachs,goldmansachs.com,goldmansachs
 JPMorgan Chase,jpmorganchase.com,jpmorgan
-Morgan Stanley,morganstanley.com,morganstanley
-Deutsche Bank,db.com,deutschebank
+Morgan Stanley,morganstanley.com,morganstanley|ms.wd5/External
+Deutsche Bank,db.com,deutschebank|db.wd3/DBWebsite
 Barclays,barclays.com,barclays|barclays.wd3/External_Career_Site_Barclays
 HSBC,hsbc.com,hsbc
 Standard Chartered,sc.com,standardchartered
-Wells Fargo,wellsfargo.com,wellsfargo
+Wells Fargo,wellsfargo.com,wellsfargo|wf.wd1/WellsFargoJobs
 Walmart Global Tech,walmart.com,walmart|walmartglobaltech
 Target India,target.com,target|target.wd5/targetcareers
 Lowe's India,lowes.com,lowes
@@ -277,14 +277,14 @@ Sainsbury's,sainsburys.co.uk,sainsburys
 IKEA,ikea.com,ikea
 Unilever,unilever.com,unilever|unilever.wd3/Unilever_Experienced_Professionals
 Nestle,nestle.com,nestle
-Philips,philips.com,philips
+Philips,philips.com,philips|philips.wd3/jobs-and-careers
 Siemens,siemens.com,siemens
 Schneider Electric,se.com,schneiderelectric
 ABB,abb.com,abb
 Honeywell,honeywell.com,honeywell
-GE HealthCare,gehealthcare.com,gehealthcare
+GE HealthCare,gehealthcare.com,gehealthcare|gehc.wd5/GEHC_ExternalSite
 Shell,shell.com,shell|shell.wd3/ShellCareers
-Maersk,maersk.com,maersk
+Maersk,maersk.com,maersk|maersk.wd3/Maersk_Careers
 DHL,dhl.com,dhl
 McKinsey,mckinsey.com,mckinsey
 Boston Consulting Group,bcg.com,bcg
@@ -297,7 +297,7 @@ Accenture,accenture.com,accenture
 Capgemini,capgemini.com,capgemini
 Genpact,genpact.com,genpact
 ZS Associates,zs.com,zs|zsassociates
-Gartner,gartner.com,gartner
+Gartner,gartner.com,gartner|gartner.wd5/EXT
 Optum,optum.com,optum
 Cognizant,cognizant.com,cognizant
 Infosys,infosys.com,infosys
@@ -385,3 +385,8 @@ YourStory,yourstory.com,yourstory
 Twin Health,twinhealth.com,twinhealth
 Carousell,carousell.com,CarousellGroup
 Flexera,flexera.com,flexerasoftware.wd1/FlexeraSoftware
+Duroflex,duroflexworld.com,duroflex
+T-Systems,t-systems.com,T-SystemsICTIndiaPvtLtd1
+PayPay,paypay.ne.jp,pay2dc
+First Citizens,firstcitizens.com,svb.wd5/firstcitizensindia
+Availity,availity.com,availity.wd1/Availity_Careers_India

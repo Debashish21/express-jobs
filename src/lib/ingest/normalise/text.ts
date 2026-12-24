@@ -222,6 +222,8 @@ export function sectionItems(sections: Section[], kind: SectionKind, max = 8): s
  */
 export function isTestPosting(title: string, text: string): boolean {
   if (/^(test|testing|dummy|demo)( ?(job|posting|role|\d+))?$/i.test(title)) return true;
+  // PayPay keeps its staff referral form on the public board.
+  if (/\bfor internal use only\b/i.test(title)) return true;
   const body = text
     .split("\n")
     .filter((l) => !/^((company|job) description|qualifications|additional information)$/i.test(l))

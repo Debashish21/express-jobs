@@ -17,6 +17,45 @@ export async function getJson<T>(ctx: ConnectorContext, url: string, what: strin
   }
 }
 
+export type Sleep = (ms: number) => Promise<void>;
+const RETRY_WAIT_MS = 15_000;
+const wait: Sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * JSON from a careers page's own calls, POSTed when there's a `body`. One retry after a pause when the
+ * site says "too many requests"; anything else that fails is an error.
+ */
+export async function askJson<T>(ctx: ConnectorContext, url: string, what: string, { body, sleep = wait }: { body?: unknown; sleep?: Sleep } = {}): Promise<T> {
+  const init: RequestInit | undefined = body
+    ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+    : undefined;
+  for (let attempt = 0; ; attempt += 1) {
+    let res: Response;
+    try {
+      res = await ctx.fetch(url, init);
+    } catch (err) {
+      throw new Error(`${what}: request failed (${err instanceof Error ? err.message : String(err)})`);
+    }
+    if (res.status === 429 && attempt === 0) {
+      const asked = Number(res.headers.get("retry-after")) * 1000;
+      await sleep(Math.min(asked > 0 ? asked : RETRY_WAIT_MS, 60_000));
+      continue;
+    }
+    if (!res.ok) throw new Error(`${what}: HTTP ${res.status}`);
+    try {
+      return (await res.json()) as T;
+    } catch {
+      throw new Error(`${what}: response was not JSON`);
+    }
+  }
+}
+
+/** For a board whose list loaded while some job pages didn't: "Partly read: 3 of 20 job pages failed (…: HTTP 403)". */
+export function notePartlyRead(ctx: ConnectorContext, failed: number, asked: number, lastError: unknown): void {
+  if (failed === 0) return;
+  ctx.note?.(`Partly read: ${failed} of ${asked} job pages failed (last: ${lastError instanceof Error ? lastError.message : String(lastError)})`);
+}
+
 /** ISO timestamp from a date string or epoch milliseconds; null when missing or unreadable. */
 export function toIso(value: string | number | null | undefined): string | null {
   if (value === null || value === undefined || value === "") return null;

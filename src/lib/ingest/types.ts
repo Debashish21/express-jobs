@@ -50,6 +50,8 @@ export interface ConnectorContext {
   fetch: (url: string, init?: RequestInit) => Promise<Response>;
   /** Today, for the weekly refresh of saved details. Defaults to the real date. */
   now?: () => Date;
+  /** Report a board that was read, but not in full. Saved with the run and shown in the quality report. */
+  note?: (message: string) => void;
 }
 
 /** What we saved for a job last time: lets a connector skip fetching details that haven't changed. */

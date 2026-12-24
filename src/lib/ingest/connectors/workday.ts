@@ -1,6 +1,6 @@
 import { isIndiaLocation } from "@/lib/ingest/india";
 import type { Connector, ConnectorContext, KnownJob, RawJob } from "@/lib/ingest/types";
-import { cleanList, compact, dueForRefresh, toIso } from "./http";
+import { askJson, cleanList, compact, dueForRefresh, notePartlyRead, toIso, type Sleep } from "./http";
 
 /**
  * Workday career sites: the JSON calls the public page itself makes. Unofficial, so they can change.
@@ -28,7 +28,6 @@ const PAGE_SIZE = 20; // Workday refuses more.
 const MAX_PAGES = 150;
 /** Descriptions read per company per run (one request each, one a second). A bigger board fills up over a few days. */
 export const MAX_DETAILS = 300;
-const RETRY_WAIT_MS = 15_000;
 
 export function workdayUrls(boardId: string) {
   const [host, site] = boardId.split("/");
@@ -60,40 +59,12 @@ export function indiaFacet(facets: FacetValue[] = []): Record<string, string[]> 
   return key ? { [key]: places[key] } : null;
 }
 
-type Sleep = (ms: number) => Promise<void>;
-
-/** One retry after a pause when Workday says "too many requests"; anything else that fails is an error. */
-async function getWorkday<T>(ctx: ConnectorContext, url: string, what: string, body?: unknown, sleep: Sleep = (ms) => new Promise((r) => setTimeout(r, ms))): Promise<T> {
-  const init: RequestInit | undefined = body
-    ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
-    : undefined;
-  for (let attempt = 0; ; attempt += 1) {
-    let res: Response;
-    try {
-      res = await ctx.fetch(url, init);
-    } catch (err) {
-      throw new Error(`${what}: request failed (${err instanceof Error ? err.message : String(err)})`);
-    }
-    if (res.status === 429 && attempt === 0) {
-      const asked = Number(res.headers.get("retry-after")) * 1000;
-      await sleep(Math.min(asked > 0 ? asked : RETRY_WAIT_MS, 60_000));
-      continue;
-    }
-    if (!res.ok) throw new Error(`${what}: HTTP ${res.status}`);
-    try {
-      return (await res.json()) as T;
-    } catch {
-      throw new Error(`${what}: response was not JSON`);
-    }
-  }
-}
-
 /** The India postings on a board (titles and addresses, no descriptions), and the board's total. */
 export async function listWorkday(ctx: ConnectorContext, boardId: string, sleep?: Sleep): Promise<{ total: number; india: WorkdayPosting[] }> {
   const { api } = workdayUrls(boardId);
   const what = `Workday board "${boardId}"`;
   const ask = (appliedFacets: Record<string, string[]>, offset: number) =>
-    getWorkday<WorkdayList>(ctx, `${api}/jobs`, what, { appliedFacets, limit: PAGE_SIZE, offset, searchText: "" }, sleep);
+    askJson<WorkdayList>(ctx, `${api}/jobs`, what, { body: { appliedFacets, limit: PAGE_SIZE, offset, searchText: "" }, sleep });
 
   const all = await ask({}, 0);
   if (!Array.isArray(all.jobPostings)) throw new Error(`${what}: unexpected answer`);
@@ -142,7 +113,8 @@ export function createWorkday(sleep?: Sleep): Connector {
 
       const jobs: RawJob[] = [];
       let details = 0;
-      let refused = 0;
+      let refused = 0; // in a row
+      let failed = 0;
       let lastError: unknown;
       // New jobs first, so the daily limit goes to them before the weekly refresh of saved ones.
       const savedOf = (p: WorkdayPosting) => {
@@ -156,7 +128,7 @@ export function createWorkday(sleep?: Sleep): Connector {
         if (wanted && details < MAX_DETAILS && refused < 3) {
           details += 1;
           try {
-            const info = (await getWorkday<WorkdayDetail>(ctx, `${api}${p.externalPath}`, `Workday job ${p.externalPath}`, undefined, sleep)).jobPostingInfo;
+            const info = (await askJson<WorkdayDetail>(ctx, `${api}${p.externalPath}`, `Workday job ${p.externalPath}`, { sleep })).jobPostingInfo;
             refused = 0;
             if (info?.jobDescription) {
               jobs.push(build(p, {
@@ -169,6 +141,7 @@ export function createWorkday(sleep?: Sleep): Connector {
             }
           } catch (err) {
             refused += 1;
+            failed += 1;
             lastError = err;
           }
         }
@@ -176,6 +149,7 @@ export function createWorkday(sleep?: Sleep): Connector {
         if (saved) jobs.push(fromSaved(p, saved));
       }
       if (india.length > 0 && jobs.length === 0 && lastError) throw lastError;
+      notePartlyRead(ctx, failed, details, lastError);
       return jobs;
     },
   };
