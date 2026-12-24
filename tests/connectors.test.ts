@@ -5,8 +5,10 @@ import { CONNECTORS } from "@/lib/ingest/connectors";
 import { ashby } from "@/lib/ingest/connectors/ashby";
 import { greenhouse } from "@/lib/ingest/connectors/greenhouse";
 import { decodeEntities, dueForRefresh, sameInstant, toIso } from "@/lib/ingest/connectors/http";
+import { keka, statedPlace } from "@/lib/ingest/connectors/keka";
 import { lever } from "@/lib/ingest/connectors/lever";
 import { smartrecruiters } from "@/lib/ingest/connectors/smartrecruiters";
+import { createWorkday, indiaFacet, MAX_DETAILS, workdayJobId, workdayUrls } from "@/lib/ingest/connectors/workday";
 import type { AtsSystem, CompanyRecord, ConnectorContext, KnownJob, RawJob } from "@/lib/ingest/types";
 
 const fixture = (name: string): unknown =>
@@ -31,8 +33,8 @@ function fakeContext(route: (url: string) => { status?: number; body?: unknown }
 }
 
 describe("connector registry", () => {
-  it("has wave 1: Greenhouse, Lever, Ashby and SmartRecruiters", () => {
-    expect(Object.keys(CONNECTORS).sort()).toEqual(["ashby", "greenhouse", "lever", "smartrecruiters"]);
+  it("has wave 1, and Keka and Workday", () => {
+    expect(Object.keys(CONNECTORS).sort()).toEqual(["ashby", "greenhouse", "keka", "lever", "smartrecruiters", "workday"]);
     for (const [system, connector] of Object.entries(CONNECTORS)) expect(connector?.system).toBe(system);
   });
 });
@@ -267,5 +269,118 @@ describe("helpers", () => {
     expect(toIso(0)).toBe("1970-01-01T00:00:00.000Z");
     expect(toIso("soon")).toBeNull();
     expect(toIso(undefined)).toBeNull();
+  });
+});
+
+describe("keka", () => {
+  const id = "19d678f6-8b79-4532-a5f0-d57b593a822e";
+  const html = `<script>fetch('/ats/documents/${id}/careerportal/f1de5e.html')</script>`;
+  const page = (body: string, list: unknown): ConnectorContext => ({
+    fetch: async (url) =>
+      url === "https://gokwik.keka.com/careers/"
+        ? new Response(body)
+        : url === `https://gokwik.keka.com/careers/api/embedjobs/default/active/${id}`
+          ? new Response(JSON.stringify(list))
+          : new Response("", { status: 404 }),
+  });
+
+  it("finds the job list through the careers page and reads every job", async () => {
+    const jobs = await keka.fetchBoard(company("keka", "gokwik"), page(html, fixture("keka.json")));
+    expect(jobs).toHaveLength(3);
+    expect(jobs[0]).toMatchObject({
+      sourceJobId: "174948",
+      url: "https://gokwik.keka.com/careers/jobdetails/174948",
+      location: "Gurugram, India",
+      experience: "2 - 4 Years",
+    });
+    expect(jobs[1].otherLocations?.length).toBeGreaterThan(0);
+    // No location field: read from "Job Location: Whitefield, Bangalore" in the description.
+    expect(jobs[2].location).toMatch(/Whitefield, Bangalore/);
+  });
+
+  it("passes on the pay range the company entered", async () => {
+    const jobs = await keka.fetchBoard(company("keka", "gokwik"), page(html, fixture("keka.json")));
+    expect(jobs[0].salary).toMatchObject({ minLpa: 12, maxLpa: 16, label: "stated" });
+    expect(jobs[2].salary).toBeUndefined();
+  });
+
+  it("fails, rather than returning no jobs, when the page has no job list", async () => {
+    await expect(keka.fetchBoard(company("keka", "gokwik"), page("<html></html>", []))).rejects.toThrow(/no job list/);
+  });
+
+  it("reads a missing location from the text, then the title, and never guesses", () => {
+    expect(statedPlace("Manager", "<div>Location : USA (Texas)</div>")).toMatch(/^USA/);
+    expect(statedPlace("Manager - Partnerships (Jodhpur)", "<p>Sell things</p>")).toBe("Jodhpur");
+    expect(statedPlace("Project Engineer (Contractual) - Vijayawada", "")).toBe("Vijayawada");
+    expect(statedPlace("Country Manager - Vietnam", "<p>Sell things</p>")).toBe("");
+  });
+});
+
+describe("workday", () => {
+  const { api, page } = workdayUrls("acme.wd5/Careers");
+  const facets = [{ facetParameter: "locationMainGroup", values: [{ facetParameter: "locationCountry", values: [{ descriptor: "India", id: "in1", count: 2 }] }] }];
+  const post = (n: number) => ({ title: `Engineer ${n}`, externalPath: `/job/Pune/Engineer-${n}_R${n}`, locationsText: "Pune" });
+  const TODAY = new Date("2026-12-24T00:00:00Z");
+
+  function board(postings: ReturnType<typeof post>[], detail: (path: string, call: number) => Response) {
+    const calls: { url: string; body?: { appliedFacets: unknown; offset: number } }[] = [];
+    let details = 0;
+    const ctx: ConnectorContext = {
+      now: () => TODAY,
+      async fetch(url, init) {
+        const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+        calls.push({ url, body });
+        if (url !== `${api}/jobs`) return detail(url.slice(api.length), ++details);
+        const filtered = Object.keys(body.appliedFacets).length > 0;
+        const batch = filtered ? postings.slice(body.offset, body.offset + 20) : postings.slice(0, 20);
+        // As Workday does: the total is only right on the first page.
+        return Response.json({ total: body.offset ? 0 : postings.length, jobPostings: batch, facets });
+      },
+    };
+    return { ctx, calls };
+  }
+  const info = () => Response.json({ jobPostingInfo: { jobDescription: "<p>Build things</p>", location: "Pune", additionalLocations: ["Mumbai", "Pune"], startDate: "2026-12-20", timeType: "Full time" } });
+  const wd = createWorkday(async () => {});
+  const saved = { postedAt: "2026-12-01T00:00:00.000Z", url: "x", applyUrl: null, descriptionHtml: "<p>Saved</p>", location: "Pune; Goa" };
+
+  it("asks for India jobs only, page by page, and reads each description", async () => {
+    const { ctx, calls } = board(Array.from({ length: 25 }, (_, i) => post(i)), info);
+    const jobs = await wd.fetchBoard(company("workday", "acme.wd5/Careers"), ctx);
+    expect(jobs).toHaveLength(25);
+    expect(calls.filter((c) => c.body).map((c) => [c.body!.appliedFacets, c.body!.offset])).toEqual([[{}, 0], [{ locationCountry: ["in1"] }, 0], [{ locationCountry: ["in1"] }, 20]]);
+    expect(jobs[0]).toMatchObject({ sourceJobId: "R0", url: `${page}/job/Pune/Engineer-0_R0`, location: "Pune", otherLocations: ["Mumbai"], country: "IN", postedAt: "2026-12-20T00:00:00.000Z" });
+  });
+
+  it("reuses saved details, with their locations and date", async () => {
+    const quiet = [1, 2, 3, 4, 5].find((n) => !dueForRefresh(`R${n}`, TODAY))!;
+    const { ctx, calls } = board([post(quiet)], info);
+    const [job] = await wd.fetchBoard(company("workday", "acme.wd5/Careers"), ctx, new Map([[`R${quiet}`, saved]]));
+    expect(calls.every((c) => c.body)).toBe(true);
+    expect(job).toMatchObject({ descriptionHtml: "<p>Saved</p>", location: "Pune", otherLocations: ["Goa"], postedAt: saved.postedAt });
+  });
+
+  it("keeps saved jobs when Workday refuses, stops asking after three, and never invents new ones", async () => {
+    const all = Array.from({ length: 10 }, (_, i) => post(i));
+    const { ctx, calls } = board(all, () => new Response("busy", { status: 429 }));
+    const known = new Map(all.slice(0, 6).map((p) => [workdayJobId(p.externalPath), saved]));
+    const jobs = await wd.fetchBoard(company("workday", "acme.wd5/Careers"), ctx, known);
+    expect(jobs.map((j) => j.sourceJobId).sort()).toEqual(["R0", "R1", "R2", "R3", "R4", "R5"]);
+    expect(calls.filter((c) => !c.body)).toHaveLength(6); // three jobs, one retry each
+  });
+
+  it("fails when every detail is refused and nothing is saved, so nothing looks closed", async () => {
+    const { ctx } = board([post(1)], () => new Response("busy", { status: 429 }));
+    await expect(wd.fetchBoard(company("workday", "acme.wd5/Careers"), ctx)).rejects.toThrow(/429/);
+  });
+
+  it("reads at most a set number of descriptions per run", async () => {
+    const { ctx } = board(Array.from({ length: MAX_DETAILS + 5 }, (_, i) => post(i)), info);
+    expect(await wd.fetchBoard(company("workday", "acme.wd5/Careers"), ctx)).toHaveLength(MAX_DETAILS);
+  });
+
+  it("falls back to Indian places when the site has no country filter", () => {
+    expect(indiaFacet([{ facetParameter: "locations", values: [{ descriptor: "Pune, Gera Commerzone SEZ", id: "a" }, { descriptor: "London", id: "b" }, { descriptor: "Noida", id: "c" }] }])).toEqual({ locations: ["a", "c"] });
+    expect(indiaFacet([{ facetParameter: "locations", values: [{ descriptor: "London", id: "b" }] }])).toBeNull();
+    expect(workdayJobId("/job/Gurugram/KYC-Processing-Analyst_JR-0000126442-1")).toBe("JR-0000126442-1");
   });
 });

@@ -1,13 +1,17 @@
 import type { AtsSystem, Connector } from "@/lib/ingest/types";
 import { ashby } from "./ashby";
 import { greenhouse } from "./greenhouse";
+import { keka } from "./keka";
 import { lever } from "./lever";
 import { smartrecruiters } from "./smartrecruiters";
+import { workday } from "./workday";
 
-/** One connector per hiring system. Wave 2 (Keka, Zoho Recruit, careers pages) arrives in S0.10. */
+/** One connector per hiring system. Still to come in S0.10: Zoho Recruit and careers pages. */
 export const CONNECTORS: Partial<Record<AtsSystem, Connector>> = {
   greenhouse,
   lever,
   ashby,
   smartrecruiters,
+  keka,
+  workday,
 };

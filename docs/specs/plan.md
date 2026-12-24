@@ -25,6 +25,14 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
   - Track list and guide as Gemini's fixed system instruction instead of repeated in every message; 8–10 hard labelled examples (Bosch V&V, solutions engineers, AI-company generalists); try 40 jobs per request instead of 20.
   - Each step stays only if it scores better on the labelled sets.
 - S0.10 Connectors wave 2: Keka, Zoho, careers pages · milestone: D · size: L · features: M1 · owner: Claude · needs: S0.4
+  - Keka built 2026-12-24: the careers page names its public job list, one more request returns every job. 12 companies, about 300 India jobs (Vyapar, Teachmint, Inc42, Eka Care, Kuku FM, Dhan, GoKwik, WebEngage, Niyo, Signzy, Zluri, Jupiter). Keka's robots.txt allows /careers and its terms cover paying subscribers, not careers pages (last third read as a summary only). Its careers pages carry a "noindex" tag for search engines: add to the lawyer questions (S0.13).
+  - Keka pay is shown as stated salary (owner's decision, 2026-12-24): 110 India jobs at 6 companies. The companies' own pages may not show it, so it is on README's "Before launch" list.
+  - CureBay (165 jobs on Keka) left out: mostly nurses and field staff, outside our six tracks. Owner to decide. A `registry:verify` rewrite would add it.
+  - Darwinbox: tested 2026-12-24 with one plain request under our own name; Cloudflare blocked it. Reading it would mean getting past bot protection, so only with Darwinbox's or the company's permission.
+  - Workday built 2026-12-24 for local use, at the owner's request: 14 companies, 549 India jobs (Visa, Barclays, Mastercard, Fractal, Target, Unilever, Quantiphi, Postman, BrowserStack, Zendesk, Expedia, Shell, Uniphore, Flexera). All 17 career sites' robots.txt allow bots; whether Workday's terms ban it is still a lawyer question (S0.13), and must be settled before launch (README).
+  - Workday left out: Accenture (~2,000 India jobs) and Genpact (~1,800), which would outnumber everything else and hit Workday's 2,000-result limit; Adobe (57), which rate-limited us (429), try again another day.
+  - For S0.7b: Barclays listings often have no duties (63%) or years (66%) after tidying.
+  - Next candidates: Kula 6, TurboHire 5, Zwayam 5, MyNextHire 3, PyjamaHR 3 (check terms and robots.txt first). Workable has Cloudflare bot checks: skip.
 - S0.9 Salary and notice extraction with labels · milestone: D · size: M · features: M5 · owner: Claude · needs: S0.5
   - One AI pass: extend the track request to return track, salary and notice together; a second pass would double our requests.
 - S0.3b Company registry to 400+ · milestone: D · size: M · features: M1 · owner: Claude · needs: S0.3
@@ -32,8 +40,8 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
   - To ~150 first, check `/admin/quality`, then on to 400.
   - Browser trial 2026-12-24 on five of the 175 "unknown" careers pages: PhonePe is on SmartRecruiters (board `PHONEPELIMITED`, 186 India jobs; our finder missed it because the links load after the page). ShareChat links to MyNextHire and smallcase redirects to PyjamaHR (neither supported; count how many companies use each). Urban Company and Juspay use their own private APIs (skip).
   - Scan built 2026-12-24 (`npm run registry:scan`, hidden Chrome, results in `data/registry-scanned.csv`), run on all 175. Added 2026-12-24, 64 companies now: PhonePe (186 India jobs), Razorpay (19), Twin Health (12), Carousell (3). Only PhonePe was a hidden board of its own; the last two came from Peak XV's portfolio job page, Razorpay from the older finder.
-  - Unsupported systems, companies found so far (both finders): Darwinbox 21 (parked), Workday 17 (waits on legal), Keka 11, Kula 6, TurboHire 5, Zwayam 5, Workable 4, MyNextHire 3, PyjamaHR 3. Own private API: 29. Nothing found: 81.
-  - Next: Keka connector (its careers page loads an open-jobs list from a public address; check terms first), then investors' portfolio job pages as a source of new companies.
+  - Unsupported systems, companies found so far (both finders): Darwinbox 21 (blocked), Workday 17 and Keka 11 (both built since, see S0.10), Kula 6, TurboHire 5, Zwayam 5, Workable 4, MyNextHire 3, PyjamaHR 3. Own private API: 29. Nothing found: 81.
+  - Next (after Keka, see S0.10): investors' portfolio job pages as a source of new companies.
 - P6 Board reads at scale · milestone: D · size: S · owner: Claude · needs: S0.8
   - The server reads every open job per request and filters in memory. Before ~10,000 jobs, cache that list or move filtering and paging into the database.
 - S0.11 Fit check and MCP on real listings · milestone: E · size: S · features: M7 · owner: Claude · needs: S0.8

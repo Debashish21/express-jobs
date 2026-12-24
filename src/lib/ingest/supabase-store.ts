@@ -11,7 +11,7 @@ const CHUNK = 200; // Rows per write request.
 const TOUCH_CHUNK = 100; // Ids per "seen today" update; they go in the URL, so keep it short.
 
 /** Systems whose connector can reuse saved details (see `KnownJob`). Only these read the descriptions back. */
-const REUSES_DETAILS: AtsSystem[] = ["smartrecruiters"];
+const REUSES_DETAILS: AtsSystem[] = ["smartrecruiters", "workday"];
 
 export interface ExistingJob {
   id: string;
@@ -29,6 +29,7 @@ export interface ExistingJob {
   apply_url: string | null;
   /** Only read for systems in `REUSES_DETAILS`. */
   description_html?: string | null;
+  raw_location?: string | null;
 }
 
 function chunks<T>(items: T[], size: number): T[][] {
@@ -153,7 +154,7 @@ export function createSupabaseStore(db: SupabaseClient): IngestStore & TrackStor
     if (cached) return cached;
     const columns =
       "id, source_job_id, slug, first_seen_at, category, sub_role, track_source, content_hash, track_hash, posted_at, source_url, apply_url" +
-      (REUSES_DETAILS.includes(company.atsSystem) ? ", description_html" : "");
+      (REUSES_DETAILS.includes(company.atsSystem) ? ", description_html, raw_location" : "");
     const found = new Map<string, ExistingJob>();
     for (let from = 0; ; from += PAGE) {
       const rows = check(
@@ -197,6 +198,7 @@ export function createSupabaseStore(db: SupabaseClient): IngestStore & TrackStor
           url: row.source_url,
           applyUrl: row.apply_url,
           descriptionHtml: row.description_html ?? null,
+          location: row.raw_location ?? null,
         });
       }
       return known;

@@ -1,4 +1,4 @@
-import type { JobListing, SourceSystem } from "@/types/portal";
+import type { JobListing, SalaryInfo, SourceSystem } from "@/types/portal";
 
 /** A hiring system we can read from (everything except our own sample data). */
 export type AtsSystem = Exclude<SourceSystem, "sample">;
@@ -32,6 +32,8 @@ export interface RawJob {
   workplace?: "onsite" | "hybrid" | "remote";
   /** Seniority label, when the system has one (e.g. SmartRecruiters "Entry Level"). */
   experienceLevel?: string;
+  /** Years of experience as written, when the system has a field for it (Keka: "2 - 4 Years", "3-5", "Fresher"). */
+  experience?: string;
   /** e.g. "Full-time", "Internship". */
   employmentType?: string;
   postedAt?: string | null;
@@ -39,6 +41,8 @@ export interface RawJob {
   departments?: string[];
   /** Structured pay text, when the system has a field for it. */
   compensationText?: string;
+  /** Pay the company entered in the system's own fields, already in lakh a year. */
+  salary?: SalaryInfo;
 }
 
 export interface ConnectorContext {
@@ -54,6 +58,8 @@ export interface KnownJob {
   url: string;
   applyUrl: string | null;
   descriptionHtml: string | null;
+  /** All its locations as written, joined with "; ". */
+  location?: string | null;
 }
 
 export interface Connector {

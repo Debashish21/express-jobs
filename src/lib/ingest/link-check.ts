@@ -4,6 +4,8 @@
  * open. A dead link here means the board still lists a job whose page is gone, worth a look.
  */
 
+import { workdayUrls } from "@/lib/ingest/connectors/workday";
+
 export type LinkOutcome = "live" | "dead" | "unsure";
 
 export interface LinkCheckJob {
@@ -40,6 +42,15 @@ export function linkToCheck(job: LinkCheckJob): string {
   return job.sourceSystem === "smartrecruiters" ? job.sourceUrl : job.applyUrl;
 }
 
+/**
+ * A Workday page loads the same whether or not the job is open, so ask the call the page makes for the
+ * job itself: 404 once it's gone.
+ */
+function workdayRecord(job: LinkCheckJob): string {
+  const { api, page } = workdayUrls(job.boardId);
+  return job.sourceUrl.replace(page, api);
+}
+
 /** Live, dead or unsure, from what the page returned. Pure, so each source's quirks are tested. */
 export function classifyPage(job: LinkCheckJob, url: string, page: FetchedPage): Omit<LinkCheckResult, "jobId" | "sourceSystem" | "url"> {
   const { status, finalUrl } = page;
@@ -58,6 +69,9 @@ export function classifyPage(job: LinkCheckJob, url: string, page: FetchedPage):
   if (job.sourceSystem === "smartrecruiters" && /this job has expired/i.test(page.body)) {
     return { ...at, outcome: "dead", reason: "Page says the job has expired" };
   }
+  if (job.sourceSystem === "keka" && /job posting is not available anymore/i.test(page.body)) {
+    return { ...at, outcome: "dead", reason: "Page says the job is no longer available" };
+  }
   return { ...at, outcome: "live", reason: "" };
 }
 
@@ -72,7 +86,7 @@ export async function checkLink(
   job: LinkCheckJob,
   fetchPage: (url: string) => Promise<FetchedPage>,
 ): Promise<LinkCheckResult> {
-  const url = linkToCheck(job);
+  const url = job.sourceSystem === "workday" ? workdayRecord(job) : linkToCheck(job);
   const base = { jobId: job.id, sourceSystem: job.sourceSystem, url };
   let page: FetchedPage;
   try {

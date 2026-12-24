@@ -99,6 +99,7 @@ export type SourceSystem =
   | "smartrecruiters"
   | "keka"
   | "zoho-recruit"
+  | "workday"
   | "careers-page"
   | "sample";
 
