@@ -23,7 +23,12 @@ const WHILE_DAYS = 90;
 export function freshnessOf(job: JobListing, now: number): Freshness {
   const postedDays = jobAgeDays(job);
   // A company can move the posting date on a job we've had for weeks; that doesn't make it new.
-  const openDays = Math.max(postedDays, daysBetween(job.firstSeenAt, job.lastSeenAt));
+  // Nor does putting up another copy of a job that is still open.
+  const openDays = Math.max(
+    postedDays,
+    daysBetween(job.firstSeenAt, job.lastSeenAt),
+    job.openSince ? daysBetween(job.openSince, job.lastSeenAt) : 0,
+  );
   const earnsStamp =
     openDays <= FRESH_DAYS &&
     job.postedAt !== null &&
@@ -58,7 +63,7 @@ const CLOSE_GRACE_MS = 36 * 60 * 60 * 1000;
 /**
  * Finds reposts: a job whose twin (same company, title and city) was posted earlier and had closed by
  * about when this one appeared. Bosch does this, giving an old job a new number and a new date.
- * Reworded titles are left to deduplication (S0.7).
+ * A copy of a job that is still open is handled by `openSince`; reworded titles are not caught.
  */
 export function repostFinder(closed: ClosedJob[]): (job: JobListing) => boolean {
   const byKey = new Map<string, ClosedJob[]>();

@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { ALL_JOBS } from "@/data/jobs";
 import type { CategorySlug, JobListing } from "@/types/portal";
 import { repostFinder, type ClosedJob } from "@/lib/freshness";
+import { groupCopies, type CopyRow, type Listed } from "@/lib/jobs/copies";
 import { CLOSED_PAGE_DAYS } from "@/lib/liveness";
 
 /**
@@ -23,7 +24,7 @@ const PAGE = 1000; // Supabase returns at most 1,000 rows per request.
 const LIST_COLUMNS =
   "id, slug, title, company, company_stage, category, sub_role, city, work_mode, experience_band, " +
   "min_years, max_years, salary, notice, posted_at, first_seen_at, last_seen_at, status, source_system, board_id, " +
-  "source_job_id, source_url, company_domain, summary, preferred_skills, skills, apply_url";
+  "source_job_id, source_url, company_domain, summary, preferred_skills, skills, apply_url, duplicate_of";
 const DETAIL_COLUMNS = `${LIST_COLUMNS}, closed_at, raw_location, responsibilities, requirements, hiring_process, description_html`;
 
 type JobRow = Record<string, unknown>;
@@ -74,6 +75,7 @@ export function rowToListing(r: JobRow): JobListing {
     skills: list(r.skills),
     hiringProcess: list(r.hiring_process),
     applyUrl: String(r.apply_url ?? r.source_url),
+    ...(r.duplicate_of ? { duplicateOf: String(r.duplicate_of) } : {}),
   };
 }
 
@@ -128,12 +130,23 @@ const markFreshness = cache(async (): Promise<(job: JobListing) => JobListing> =
   return (job) => ({ ...job, readAt, ...(isRepost(job) && { repost: true }) });
 });
 
-/** Every open job, newest first, slim (see `toListItem`). Read once per request. */
+const copyRow = (r: JobRow): CopyRow => ({
+  id: String(r.id),
+  duplicateOf: (r.duplicate_of as string | null) ?? null,
+  postedAt: (r.posted_at as string | null) ?? null,
+  firstSeenAt: String(r.first_seen_at),
+});
+
+/** Adds the number of openings, when the company lists the same job more than once. */
+const withCopies = (job: JobListing, listed: Listed | undefined): JobListing =>
+  listed && listed.openings > 1 ? { ...job, openings: listed.openings, openSince: listed.openSince } : job;
+
+/** Every open job once (see `groupCopies`), newest first, slim (see `toListItem`). Read once per request. */
 export const listJobs = cache(async (): Promise<JobListing[]> => {
   if (!LIVE) return ALL_JOBS.map(toListItem);
   const marking = markFreshness();
   const db = readClient();
-  const out: JobListing[] = [];
+  const all: JobRow[] = [];
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await db
       .from("jobs")
@@ -144,9 +157,14 @@ export const listJobs = cache(async (): Promise<JobListing[]> => {
       .range(from, from + PAGE - 1);
     if (error) throw new Error(`Reading jobs: ${error.message}`);
     const rows = (data ?? []) as unknown as JobRow[];
-    out.push(...rows.map((r) => toListItem(rowToListing(r))));
-    if (rows.length < PAGE) return out.map(await marking);
+    all.push(...rows);
+    if (rows.length < PAGE) break;
   }
+  const shown = groupCopies(all.map(copyRow));
+  return all
+    .filter((r) => shown.has(String(r.id)))
+    .map((r) => withCopies(toListItem(rowToListing(r)), shown.get(String(r.id))))
+    .map(await marking);
 });
 
 export async function jobsByCategory(category: CategorySlug): Promise<JobListing[]> {
@@ -167,13 +185,15 @@ function countTracks(categories: CategorySlug[]): SiteCounts {
 const liveCounts = unstable_cache(
   async (): Promise<SiteCounts> => {
     const db = readClient();
-    const out: CategorySlug[] = [];
+    const all: JobRow[] = [];
     for (let from = 0; ; from += PAGE) {
-      const { data, error } = await db.from("jobs").select("category").eq("status", "open").order("id").range(from, from + PAGE - 1);
+      const { data, error } = await db.from("jobs").select("id, category, duplicate_of, posted_at, first_seen_at").eq("status", "open").order("id").range(from, from + PAGE - 1);
       if (error) throw new Error(`Counting jobs: ${error.message}`);
-      out.push(...data.map((r) => r.category as CategorySlug));
-      if (data.length < PAGE) return countTracks(out);
+      all.push(...data);
+      if (data.length < PAGE) break;
     }
+    const shown = groupCopies(all.map(copyRow));
+    return countTracks(all.filter((r) => shown.has(String(r.id))).map((r) => r.category as CategorySlug));
   },
   ["site-counts"],
   { revalidate: 300 },
@@ -222,6 +242,19 @@ export async function jobsByIds(ids: string[]): Promise<JobListing[]> {
   return pages.flat().map((r) => toListItem(rowToListing(r)));
 }
 
+/** The open listings this one shares a job with, itself included. */
+async function copiesOf(job: JobListing): Promise<Listed | undefined> {
+  const main = job.duplicateOf ?? job.id;
+  const { data, error } = await readClient()
+    .from("jobs")
+    .select("id, duplicate_of, posted_at, first_seen_at")
+    .eq("status", "open")
+    .or(`id.eq.${main},duplicate_of.eq.${main}`);
+  if (error) throw new Error(`Reading copies of ${job.slug}: ${error.message}`);
+  // All of them count as one group, even if the main listing has just closed.
+  return groupCopies(data.map((r) => ({ ...copyRow(r), duplicateOf: r.id === data[0].id ? null : data[0].id }))).get(data[0]?.id);
+}
+
 /**
  * One job in full, with its description, for the job page and the quick view: an open job, or one that
  * closed in the last 7 days (its page says so and has no apply button). Older closed jobs are not found.
@@ -237,5 +270,7 @@ export const jobBySlug = cache(async (slug: string): Promise<JobListing | undefi
     .or(`status.eq.open,closed_at.gt.${since}`)
     .maybeSingle();
   if (error) throw new Error(`Reading job ${slug}: ${error.message}`);
-  return data ? (await marking)(rowToListing(data as unknown as JobRow)) : undefined;
+  if (!data) return undefined;
+  const job = rowToListing(data as unknown as JobRow);
+  return (await marking)(job.status === "open" ? withCopies(job, await copiesOf(job)) : job);
 });

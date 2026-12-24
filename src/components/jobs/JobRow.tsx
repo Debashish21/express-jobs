@@ -8,6 +8,7 @@ import {
   CalendarClock,
   MapPin,
   ScanText,
+  UsersRound,
 } from "lucide-react";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import type { JobListing, SalaryInfo } from "@/types/portal";
@@ -162,6 +163,12 @@ export function JobRow({
                 <BriefcaseBusiness className="size-3.5 shrink-0 text-faint" strokeWidth={1.75} aria-hidden="true" />
                 {formatExperienceRange(job.minYears, job.maxYears)}
               </li>
+              {job.openings && (
+                <li className="inline-flex items-center gap-1.5 tabular-nums">
+                  <UsersRound className="size-3.5 shrink-0 text-faint" strokeWidth={1.75} aria-hidden="true" />
+                  {job.openings} openings
+                </li>
+              )}
               {!glance && job.notice && (
                 <li className="inline-flex items-center gap-1.5">
                   <CalendarClock className="size-3.5 shrink-0 text-faint" strokeWidth={1.75} aria-hidden="true" />

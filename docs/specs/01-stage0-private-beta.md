@@ -111,6 +111,7 @@ Today's `JobListing` (`src/types/portal.ts`) requires `ctcMinLpa`, `ctcMaxLpa`, 
 ### S0.7 Deduplication — M3
 
 - Same `source + sourceJobId` → same job (update, never duplicate).
+- On one board (built 2026-12-24): same company, title, exact location and years, with 90%+ the same wording → one job, however far apart they were posted; show the newest with "N openings".
 - Across sources: same company domain + normalised title + city within 30 days → one job; keep the primary hiring-system record and list the others.
 - Same title posted in many cities is **not** a duplicate; group it in the UI as "Hiring in 3 cities" (P1).
 
