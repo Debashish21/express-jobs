@@ -65,6 +65,7 @@ The project runs locally for now. Settle these before anyone else can use it:
 | `npm test` | Run the unit tests (Vitest) |
 | `npm run typecheck` | Type-check with TypeScript |
 | `npm run ingest` | The daily job run (also runs on GitHub Actions) |
+| `npm run ingest:already-ran` | Has a run already worked today? GitHub's backup run around noon uses it to skip itself. Read-only |
 | `npm run registry:verify` | Check `data/registry-candidates.csv` against public job boards; write verified companies to `data/companies.csv` |
 | `npm run registry:detect -- <url>` | Find which hiring system a careers page uses (`--misses` checks every unverified candidate) |
 | `npm run registry:sync` | Copy `data/companies.csv` into Supabase (`--dry-run` to preview) |

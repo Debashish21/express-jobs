@@ -1,6 +1,6 @@
 # The daily job run (S0.2): fetch every company's board, save jobs, close the ones that are gone.
 # The database starts it at 06:00 IST (supabase/migrations/20261225000000_start_daily_run.sql). The schedule
-# below is the backup: GitHub starts it hours late, so on a normal day it is a second check around noon.
+# below is the backup: GitHub starts it hours late, around noon, and it skips itself when a run already worked today.
 # Schedules only run from the default branch. Run it by hand from the Actions tab with "Run workflow".
 name: Daily job ingest
 
@@ -27,7 +27,16 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # Backup only. If this check itself fails, `skip` stays empty and the run goes ahead.
+      - id: today
+        if: github.event_name == 'schedule'
+        run: npm run ingest:already-ran
+        continue-on-error: true
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
       - run: npm run ingest
+        if: steps.today.outputs.skip != 'true'
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
@@ -37,6 +46,7 @@ jobs:
           GEMINI_FALLBACK_MODEL: ${{ vars.GEMINI_FALLBACK_MODEL }}
       # S0.6: open 50 random job links and record how many are dead. Measures only; never fails the run.
       - run: npm run links:check
+        if: steps.today.outputs.skip != 'true'
         continue-on-error: true
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
