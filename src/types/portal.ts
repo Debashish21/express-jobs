@@ -101,6 +101,7 @@ export type SourceSystem =
   | "zoho-recruit"
   | "workday"
   | "darwinbox"
+  | "kula"
   | "careers-page"
   | "sample";
 

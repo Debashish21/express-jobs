@@ -42,7 +42,7 @@ GitHub Actions ──► npm run ingest ──► for each company:
                                website and MCP read open jobs (S0.8)
 ```
 
-- **Only public job boards.** Each company's own board on its hiring system, read through the system's public API or, for Keka, Workday and Darwinbox, the calls its public careers page makes. No job portals, no logins, no beating bot protection.
+- **Only public job boards.** Each company's own board on its hiring system, read through the system's public API or, for Kula, its public job feed, or, for Keka, Workday and Darwinbox, the calls its public careers page makes. No job portals, no logins, no beating bot protection.
 - **Polite:** a generic bot name, at most one request per second to each host.
 - **A job stays listed while the company lists it.** When it disappears from the company's board, the next run marks it closed. If a company's board can't be read, nothing of theirs is closed.
 - **Nothing is guessed.** Salary and notice period are shown only when the company states them, labelled "Stated by company".
@@ -55,6 +55,7 @@ The project runs locally for now. Settle these before anyone else can use it:
 - **Keka salaries: decide whether to show them.** Keka's public job list includes the pay range the company entered, but the company's own job page may not show it (none of the three we checked did). We show it as "Stated by company". To stop, remove `salary` from `src/lib/ingest/connectors/keka.ts`; the next run clears the saved ones.
 - **Keka careers pages** ask search engines not to index them (`noindex`). Ask the lawyer whether that matters for us.
 - **Darwinbox** has no public API and no robots.txt for its careers sites. We read only its job list, which answers our bot by name. Its firewall refuses us on single jobs, so those listings have no description and we don't try to get past it. Ask the lawyer about it with Workday.
+- **Kula:** its general terms ban crawling its "Services" without saying whether companies' public job feeds (`careers.kula.ai/<company>/feed`) count. robots.txt allows them. Ask the lawyer with Workday.
 
 ## Credits
 

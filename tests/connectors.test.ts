@@ -7,6 +7,7 @@ import { createDarwinbox, darwinboxPlace, darwinboxTitle } from "@/lib/ingest/co
 import { greenhouse } from "@/lib/ingest/connectors/greenhouse";
 import { decodeEntities, dueForRefresh, sameInstant, toIso } from "@/lib/ingest/connectors/http";
 import { keka, statedPlace } from "@/lib/ingest/connectors/keka";
+import { kula } from "@/lib/ingest/connectors/kula";
 import { lever } from "@/lib/ingest/connectors/lever";
 import { smartrecruiters } from "@/lib/ingest/connectors/smartrecruiters";
 import { createWorkday, indiaFacet, MAX_DETAILS, workdayJobId, workdayUrls } from "@/lib/ingest/connectors/workday";
@@ -34,8 +35,8 @@ function fakeContext(route: (url: string) => { status?: number; body?: unknown }
 }
 
 describe("connector registry", () => {
-  it("has wave 1, and Keka, Workday and Darwinbox", () => {
-    expect(Object.keys(CONNECTORS).sort()).toEqual(["ashby", "darwinbox", "greenhouse", "keka", "lever", "smartrecruiters", "workday"]);
+  it("has wave 1, and Keka, Workday, Darwinbox and Kula", () => {
+    expect(Object.keys(CONNECTORS).sort()).toEqual(["ashby", "darwinbox", "greenhouse", "keka", "kula", "lever", "smartrecruiters", "workday"]);
     for (const [system, connector] of Object.entries(CONNECTORS)) expect(connector?.system).toBe(system);
   });
 });
@@ -455,5 +456,40 @@ describe("smartrecruiters when a job page fails", () => {
     const jobs = await smartrecruiters.fetchBoard(company("smartrecruiters", "acme"), { ...ctx, note: (m) => notes.push(m) }, new Map([["77", saved]]));
     expect(jobs[0].descriptionHtml).toBe("<p>Saved</p>");
     expect(notes).toEqual([expect.stringMatching(/^Partly read: 1 of 1 .*HTTP 503/)]);
+  });
+});
+
+describe("kula", () => {
+  const place = (office: string, rest = "") => `<job:location><job:officeName>${office}</job:officeName><job:remote>false</job:remote>${rest}</job:location>`;
+  const pune = place("HQ", "<job:city>Pune</job:city><job:state>Maharashtra</job:state><job:country>India</job:country>");
+  const item = (id: number, where: string) => `<item><title>R&amp;D Lead ${id}</title><link>https://careers.kula.ai/acme/${id}/apply</link>
+    <pubDate>Thu, 09 Jul 2026 10:56:22 +0000</pubDate><category>Technology</category><description><![CDATA[<p>Build &amp; ship</p>]]></description>
+    <job:employmentType>FULL_TIME</job:employmentType><job:workplace>HYBRID</job:workplace>${where}</item>`;
+  const feed = (...items: string[]) => `<?xml version="1.0"?>\n<rss version="2.0"><channel><title>Acme</title>${items.join("")}</channel></rss>\n`;
+  const read = (body: string, status = 200) => kula.fetchBoard(company("kula", "acme"), { fetch: async () => new Response(body, { status }) });
+
+  it("reads every job from the feed", async () => {
+    expect(await read(feed(item(1, pune)))).toEqual([{
+      sourceJobId: "1", title: "R&D Lead 1", url: "https://careers.kula.ai/acme/1", applyUrl: "https://careers.kula.ai/acme/1/apply",
+      location: "Pune, Maharashtra, India", workplace: "hybrid", employmentType: "Full-time", postedAt: "2026-07-09T10:56:22.000Z",
+      descriptionHtml: "<p>Build &amp; ship</p>", departments: ["Technology"],
+    }]);
+  });
+
+  it("joins a job listed once per office", async () => {
+    const jobs = await read(feed(item(1, pune), item(1, place("Chennai, India")), item(1, pune)));
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]).toMatchObject({ location: "Pune, Maharashtra, India", otherLocations: ["Chennai, India"] });
+  });
+
+  it("uses the office's name when the company gives no city", async () => {
+    const [plum] = await read(feed(item(1, place("Plum, 6th Floor, Primeco Union City, Whitefield"))));
+    expect(plum.location).toMatch(/Whitefield, Bengaluru, India$/);
+  });
+
+  it("accepts an empty feed, but fails on a missing board or a feed cut short", async () => {
+    expect(await read(feed())).toEqual([]);
+    await expect(read("err_account_not_found", 404)).rejects.toThrow(/not found/);
+    await expect(read(feed(item(1, pune)).slice(0, -12))).rejects.toThrow(/unexpected answer/);
   });
 });

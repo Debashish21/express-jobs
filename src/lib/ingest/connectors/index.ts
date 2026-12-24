@@ -3,6 +3,7 @@ import { ashby } from "./ashby";
 import { darwinbox } from "./darwinbox";
 import { greenhouse } from "./greenhouse";
 import { keka } from "./keka";
+import { kula } from "./kula";
 import { lever } from "./lever";
 import { smartrecruiters } from "./smartrecruiters";
 import { workday } from "./workday";
@@ -16,4 +17,5 @@ export const CONNECTORS: Partial<Record<AtsSystem, Connector>> = {
   keka,
   workday,
   darwinbox,
+  kula,
 };
