@@ -79,6 +79,7 @@ export function JobDetailDrawer({
             <span className="font-medium text-ink">{job.company}</span> ·{" "}
             {job.subRole} · posted{" "}
             {formatPostedAgo(jobAgeDays(job)).toLowerCase()}
+            {job.openings ? ` · ${job.openings} openings` : ""}
           </span>
         </span>
       }

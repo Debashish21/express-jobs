@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { KnownAnswer, PendingTrackJob, TrackStore } from "@/lib/ingest/ai-pass";
+import type { DedupeJob, DedupeStore } from "@/lib/ingest/dedupe";
 import type { CategorySlug } from "@/types/portal";
 import { jobSlug } from "@/lib/ingest/slug";
 import type { AtsSystem, CompanyRecord, IngestStore, IngestedJob, KnownJob, RunRecord, TrackSource } from "@/lib/ingest/types";
@@ -143,7 +144,7 @@ export function planSave(company: CompanyRecord, jobs: IngestedJob[], existing: 
   return { rows, touch, created, updated: rows.length - created };
 }
 
-export function createSupabaseStore(db: SupabaseClient): IngestStore & TrackStore {
+export function createSupabaseStore(db: SupabaseClient): IngestStore & TrackStore & DedupeStore {
   // knownJobs and saveJobs both need a company's saved jobs; read them once per company per run.
   const loaded = new Map<string, Map<string, ExistingJob>>();
 
@@ -298,6 +299,46 @@ export function createSupabaseStore(db: SupabaseClient): IngestStore & TrackStor
               await db.from("jobs").update({ category: u.category, sub_role: u.subRole, track_source: "ai" }).eq("id", u.id),
               "Saving AI tracks",
             ),
+          ),
+        );
+      }
+    },
+
+    async listForDedupe() {
+      const out: DedupeJob[] = [];
+      for (let from = 0; ; from += PAGE) {
+        const rows = check(
+          await db
+            .from("jobs")
+            .select("id, company_id, title, raw_location, min_years, max_years, posted_at, first_seen_at, description_html, duplicate_of")
+            .eq("status", "open")
+            .order("id")
+            .range(from, from + PAGE - 1),
+          "Reading jobs for duplicates",
+        ) as {
+          id: string; company_id: string; title: string; raw_location: string | null; min_years: number | null; max_years: number | null;
+          posted_at: string | null; first_seen_at: string; description_html: string | null; duplicate_of: string | null;
+        }[];
+        for (const r of rows) {
+          out.push({
+            id: r.id, companyId: r.company_id, title: r.title, rawLocation: r.raw_location,
+            minYears: r.min_years, maxYears: r.max_years, postedAt: r.posted_at, firstSeenAt: r.first_seen_at,
+            descriptionHtml: r.description_html, duplicateOf: r.duplicate_of,
+          });
+        }
+        if (rows.length < PAGE) return out;
+      }
+    },
+
+    async saveDuplicates(updates) {
+      // Jobs that share an answer are written together.
+      const byMain = new Map<string | null, string[]>();
+      for (const u of updates) byMain.set(u.duplicateOf, [...(byMain.get(u.duplicateOf) ?? []), u.id]);
+      const writes = [...byMain].flatMap(([main, ids]) => chunks(ids, TOUCH_CHUNK).map((batch) => ({ main, batch })));
+      for (const some of chunks(writes, 10)) {
+        await Promise.all(
+          some.map(async ({ main, batch }) =>
+            check(await db.from("jobs").update({ duplicate_of: main }).in("id", batch), "Saving duplicates"),
           ),
         );
       }

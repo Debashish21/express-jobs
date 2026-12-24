@@ -15,14 +15,12 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 
 ## To do
 
-- S0.7 Deduplication · milestone: C · size: S · features: M3 · owner: Claude · needs: S0.5, P4
-  - Reposts: Bosch re-publishes jobs under a new number (the old one closes, the new one opens the same day, the old link opens the new posting). Treat as a repost, not a new job; S0.8b gives reposts no Fresh stamp.
 - S0.7b Quality tune-up after more companies · milestone: D · size: S · features: M2, M3 · owner: Claude · needs: S0.7, S0.12, S0.3b
   - New boards write listings in new ways. Once the registry has grown (at ~150 companies, then at 400), and after each new kind of board (S0.10), compare by company: no duties, no requirements, no summary, stray codes, test postings, duplicates.
   - Fix only patterns that affect many jobs, each with a test from a real listing. Recheck duplicates on a hand-checked sample of 300 (target under 3%).
 - P4 One meaning vector (embedding) per job · milestone: C · size: M · owner: Claude · needs: P2
   - A small open model on the GitHub runner, stored in Supabase with pgvector; each job embedded once (the fingerprint says when it changed).
-  - One vector serves four features: duplicates and reposts with reworded titles (S0.7); nearest-match tracks from our ~530 labelled jobs, so only unclear jobs go to Gemini; "jobs like this" and meaning-based search (S0.8); résumé matching (S0.11).
+  - Not needed for S0.7 (2026-12-24 count: at most 7 reworded copies, some of them really different jobs). One vector serves: reposts with reworded titles; nearest-match tracks from our ~530 labelled jobs, so only unclear jobs go to Gemini; "jobs like this" and meaning-based search (S0.8); résumé matching (S0.11).
 - P3 Tighter AI prompt · milestone: C · size: S · owner: Claude · needs: P2
   - Track list and guide as Gemini's fixed system instruction instead of repeated in every message; 8–10 hard labelled examples (Bosch V&V, solutions engineers, AI-company generalists); try 40 jobs per request instead of 20.
   - Each step stays only if it scores better on the labelled sets.
@@ -44,6 +42,11 @@ Each card is one line: `- ID Title · key: value · key: value`. Move a card by 
 
 ## In progress
 
+- S0.7 Deduplication · milestone: C · size: S · features: M3 · owner: Claude · needs: S0.5
+  - Reposts: Bosch re-publishes jobs under a new number (the old one closes, the new one opens the same day, the old link opens the new posting). Treat as a repost, not a new job; S0.8b gives reposts no Fresh stamp.
+  - Merged 2026-12-24 (PR #14), `duplicates` migration applied; the 2026-12-25 06:00 run marks the first copies. After each run, copies (same company, title, exact location, years, 90%+ same wording) point at the newest listing; lists show one, with "N openings". Copies stay readable for saved jobs and old links.
+  - On 1,871 open jobs: 86 copies (4.6%), Bosch 62. All merges reviewed: 71 of 87 word for word the same; one wrong (different years in the text), now blocked by a rule.
+  - Sample of 300 shown jobs: 5 clear twins left (1.7%), under the 3% goal; about 10 more are judgement calls (the same text under another title, or years written differently). P4 isn't needed for this.
 - B1 Listing text: leftover clean-up · milestone: C · size: S · owner: Claude · needs: S0.5
   - Merged 2026-12-24 (PR #13). On the 1,944 open jobs: no duties 475 → 230, no requirements 206 → 101, no summary 225 → 128; codes such as "&quot;" gone. The next run rewrites saved listings from their stored text.
   - Test postings are dropped on clear signs only (6 today: Whatfix, Unacademy ×2, Instahyre ×2, Scaler). Swiggy "Test Employee - Executive" stays listed: it may be real.

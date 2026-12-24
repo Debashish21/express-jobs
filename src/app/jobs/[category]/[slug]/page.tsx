@@ -59,7 +59,7 @@ export default async function JobDetailPage({
   const closed = job.status === "closed";
   // Closest first: same specialisation, then newest.
   const related = (await jobsByCategory(job.category))
-    .filter((j) => j.id !== job.id)
+    .filter((j) => j.id !== job.id && j.id !== job.duplicateOf)
     .sort(
       (a, b) =>
         Number(b.subRole === job.subRole) - Number(a.subRole === job.subRole) ||
@@ -140,6 +140,7 @@ export default async function JobDetailPage({
               {" "}
               · {job.subRole} · posted{" "}
               {formatPostedAgo(jobAgeDays(job)).toLowerCase()}
+              {job.openings ? ` · ${job.openings} openings` : ""}
             </span>
           </>
         }

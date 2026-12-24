@@ -144,6 +144,12 @@ export interface JobListing {
   closedAt?: string | null;
   /** A closed job put up again under a new number and date (see `repostFinder`). Set where jobs are read. */
   repost?: boolean;
+  /** Identical listings the company has open, this one included; unset when it's the only one. */
+  openings?: number;
+  /** When the oldest of those listings went up. */
+  openSince?: string;
+  /** The main listing, when this one is a copy of it. Lists leave copies out. */
+  duplicateOf?: string;
   /** When the server read this job, for "live today" before the visitor's clock is known. */
   readAt?: string;
   source: JobSource;
